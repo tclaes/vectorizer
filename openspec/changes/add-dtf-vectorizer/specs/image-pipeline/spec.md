@@ -32,7 +32,7 @@ The system SHALL accept PNG and JPEG uploads up to 20 MB with at most 4000 pixel
 
 ### Requirement: Flat-art background cutout
 
-The system SHALL convert a near-uniform background into transparency while preserving the subject, using a configurable tolerance.
+The system SHALL convert all pixels matching the near-uniform background color into transparency, including pockets enclosed by the artwork, while preserving the subject, using a configurable tolerance.
 
 #### Scenario: White background removed
 
@@ -42,7 +42,12 @@ The system SHALL convert a near-uniform background into transparency while prese
 #### Scenario: Colored uniform background removed
 
 - **WHEN** flat art on a solid non-white background is processed
-- **THEN** the contiguous background becomes transparent
+- **THEN** all background-colored regions become transparent
+
+#### Scenario: Enclosed background removed
+
+- **WHEN** the artwork encloses a pocket of the background color that does not touch the image border
+- **THEN** that pocket becomes transparent
 
 #### Scenario: Existing transparency preserved
 

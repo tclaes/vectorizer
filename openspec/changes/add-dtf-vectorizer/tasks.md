@@ -9,7 +9,7 @@
 ## 2. Image pipeline: validation and cutout
 
 - [x] 2.1 Implement image decoding and input validation from the `image-pipeline` spec; verify unit tests cover PNG, JPEG, unsupported format, 20 MB limit, and 4000 px limit
-- [x] 2.2 Implement border flood-fill cutout with a configurable tolerance; verify fixture tests assert a transparent background, an opaque subject, and preservation of existing alpha
+- [x] 2.2 Implement global color-distance cutout with a configurable tolerance; verify fixture tests assert a transparent background, an opaque subject, and preservation of existing alpha
 - [x] 2.3 Document the cutout behavior and tolerance limits in `README.md`; verify a manual run matches the documented behavior
 
 ## 3. Image pipeline: canvas and exports
@@ -42,6 +42,10 @@
 ## 7. Print size in centimeters
 
 - [x] 7.1 Switch presets, custom inputs, and the API to centimeters (default 30×30 cm, A4, A3); convert with `cm × 300 ÷ 2.54` at 300 DPI; verify tests and a browser run produce a 3543×3543 px PNG from the default preset
+
+## 8. Remove enclosed background pockets
+
+- [x] 8.1 Remove every background-colored pixel instead of only border-connected ones; verify a fixture with a white pocket fully enclosed by the subject becomes transparent while the subject stays opaque
 
 ## Workflow follow-up
 

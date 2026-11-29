@@ -25,7 +25,7 @@ See `proposal.md` for motivation. The project is a greenfield, single-user app t
 
 1. **Two independent output branches from one decoded image.** The raster branch keeps the original pixels and only changes background and canvas; the vector branch traces the cutout. Alternative: rasterize the SVG to make the PNG — rejected because tracing is lossy for full-color artwork and would degrade the print master.
 
-2. **Flat-art cutout by border flood fill with a color-distance tolerance.** Pixels close to the border background color become transparent; the interior is preserved. Alternative: rembg for v1 — rejected because it needs a model download, is slower, and introduces model-license questions. rembg is deferred to Phase 2.
+2. **Flat-art cutout by global color-distance threshold against the border color.** The background color is sampled from the image border, and every pixel within the tolerance becomes transparent — including pockets enclosed by the artwork. Alternative: flood fill from the border only — rejected because it leaves white gaps inside and between shapes opaque. rembg for v1 is also rejected because it needs a model download, is slower, and introduces model-license questions; it is deferred to Phase 2.
 
 3. **Color tracing with stacked layers and a path cap.** The tracer runs in color mode with hierarchical stacking, and exposes color precision, speckle filtering, and corner threshold. A hard cap on generated paths keeps the SVG editable. Alternative: binary-only tracing (Potrace style) — rejected because it cannot preserve full color.
 
@@ -40,7 +40,7 @@ See `proposal.md` for motivation. The project is a greenfield, single-user app t
 ## Risks / Trade-offs
 
 - **Full-color SVG size explosion** → cap the path count and expose a simplification control; document that the PNG is the print master.
-- **Cutout can remove parts of the subject that match the background color** → flood fill from the border rather than global color replacement, expose a tolerance control, and show a preview before download.
+- **Cutout can remove parts of the subject that match the background color** → expose a tolerance control and show a preview before download; document that white elements are treated as background for DTF.
 - **Python version mismatch on the Mac** → require 3.13 explicitly in README and CI; the 3.14 interpreter present locally is not supported by the Phase 2 model library.
 - **Some RIP software ignores DPI metadata** → pixel dimensions encode the print size, and README explains the 300 DPI convention.
 - **Temporary artifacts accumulate** → delete outputs after a TTL and clean stale directories on server start.

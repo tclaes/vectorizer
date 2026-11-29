@@ -23,6 +23,16 @@ def test_colored_uniform_background_becomes_transparent():
     assert result.getpixel((0, 0))[3] == 0
 
 
+def test_enclosed_background_pockets_are_removed():
+    image = Image.new("RGB", (200, 200), (255, 255, 255))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((30, 30, 170, 170), fill=(220, 30, 30))
+    draw.ellipse((80, 80, 120, 120), fill=(255, 255, 255))
+    result = remove_flat_background(image, tolerance=32)
+    assert result.getpixel((100, 100))[3] == 0
+    assert result.getpixel((50, 100))[3] == 255
+
+
 def test_existing_transparency_is_preserved():
     image = Image.new("RGBA", (100, 100), (255, 255, 255, 255))
     draw = ImageDraw.Draw(image)
