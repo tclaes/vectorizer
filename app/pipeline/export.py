@@ -8,8 +8,14 @@ import vtracer
 from PIL import Image
 
 DEFAULT_DPI = 300
-DEFAULT_COLORS = 16
-TRACE_SIDE_PX = 1200
+DEFAULT_COLORS = 256
+DEFAULT_MAX_PATHS = 10000
+MAX_COLORS = 256
+MAX_PATHS = 10000
+TRACE_SIDE_PX = 2000
+COLOR_PRECISION = 8
+LAYER_DIFFERENCE = 1
+FILTER_SPECKLE = 0
 BACKGROUND_PATH_LIMIT = 64
 
 _PATH_RE = re.compile(r"<path\b[^>]*?/?>")
@@ -91,13 +97,13 @@ def _limit_paths(svg: str, cap: int) -> tuple[str, int]:
 def trace_to_svg(
     image: Image.Image,
     max_colors: int = DEFAULT_COLORS,
-    max_paths: int = 500,
+    max_paths: int = DEFAULT_MAX_PATHS,
 ) -> tuple[str, int]:
-    """Trace the cutout into a layered SVG with a capped color palette."""
-    if not 2 <= max_colors <= 64:
-        raise ValueError("max_colors must be between 2 and 64")
-    if not 1 <= max_paths <= 2000:
-        raise ValueError("max_paths must be between 1 and 2000")
+    """Trace the cutout into a layered SVG that follows the PNG closely."""
+    if not 2 <= max_colors <= MAX_COLORS:
+        raise ValueError(f"max_colors must be between 2 and {MAX_COLORS}")
+    if not 1 <= max_paths <= MAX_PATHS:
+        raise ValueError(f"max_paths must be between 1 and {MAX_PATHS}")
 
     background = _background_of(image)
     trace_image = _prepare_trace_image(image)
@@ -107,19 +113,20 @@ def trace_to_svg(
     buffer = BytesIO()
     trace_image.save(buffer, format="PNG")
 
-    filter_speckle = 4
-    precision = 6
+    filter_speckle = FILTER_SPECKLE
+    precision = COLOR_PRECISION
     for _ in range(8):
         svg = vtracer.convert_raw_image_to_svg(
             buffer.getvalue(),
             img_format="png",
             colormode="color",
             hierarchical="stacked",
-            mode="spline",
+            mode="polygon",
             filter_speckle=filter_speckle,
             color_precision=precision,
-            corner_threshold=60,
-            path_precision=3,
+            layer_difference=LAYER_DIFFERENCE,
+            corner_threshold=20,
+            path_precision=2,
         )
         svg, path_count = _filter_paths(svg, background)
         svg = _snap_fills(svg, palette)

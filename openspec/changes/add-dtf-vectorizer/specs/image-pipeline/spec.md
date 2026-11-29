@@ -66,7 +66,7 @@ The system SHALL convert all pixels matching the near-uniform background color i
 
 ### Requirement: Clean cutout edges
 
-The system SHALL recover edge coverage by comparing each pixel against a palette of sampled subject colors and the background, and SHALL remove the background contribution from partially transparent edge pixels so no opaque halo or gray line remains.
+The system SHALL recover edge coverage by comparing each pixel against a palette of sampled subject colors and the background, so anti-aliased pixels receive partial alpha instead of opaque gray lines. The system SHALL NOT modify the RGB channels of visible pixels.
 
 #### Scenario: Anti-aliased edge has no halo
 
@@ -76,7 +76,7 @@ The system SHALL recover edge coverage by comparing each pixel against a palette
 #### Scenario: White letters on dark artwork have no gray outline
 
 - **WHEN** white lettering on a dark background is anti-aliased into gray edge pixels
-- **THEN** those pixels become semi-transparent white instead of opaque gray lines
+- **THEN** those pixels keep their original gray RGB but receive partial alpha instead of remaining opaque gray lines
 
 #### Scenario: Subject interior stays opaque
 
@@ -121,9 +121,14 @@ The system SHALL export an RGBA PNG with a transparent background and embedded 3
 - **WHEN** cutout artwork is exported
 - **THEN** fully transparent background pixels remain fully transparent in the PNG
 
+#### Scenario: Original colors preserved
+
+- **WHEN** a pixel remains visible after background removal
+- **THEN** its PNG RGB values equal the source RGB values exactly
+
 ### Requirement: Vector SVG export
 
-The system SHALL export a layered SVG whose colored paths approximate the cutout artwork, use at most a configurable number of colors (16 by default), exclude paths filled with the removed background color, and respect a configurable path cap.
+The system SHALL export a layered SVG whose colored paths follow the cutout artwork closely, use at most a configurable number of colors (256 by default), exclude paths filled with the removed background color, and respect a configurable path cap (10000 by default).
 
 #### Scenario: Valid SVG produced
 
@@ -135,9 +140,14 @@ The system SHALL export a layered SVG whose colored paths approximate the cutout
 - **WHEN** the source artwork contains multiple distinct colors
 - **THEN** the SVG contains paths filled with those colors
 
-#### Scenario: Color palette capped
+#### Scenario: High color fidelity by default
 
 - **WHEN** vector export runs with the default settings
+- **THEN** the SVG uses as many distinct fill colors as the trace needs, up to 256
+
+#### Scenario: Color palette capped on request
+
+- **WHEN** vector export runs with `max_colors=16`
 - **THEN** the SVG uses no more than 16 distinct fill colors
 
 #### Scenario: Background-colored paths excluded

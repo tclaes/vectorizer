@@ -50,6 +50,18 @@ def test_antialiased_edge_is_feathered_instead_of_leaving_a_halo():
     assert alpha[100, 100] == 255
 
 
+def test_cutout_never_changes_the_source_colors():
+    supersampled = Image.new("RGB", (400, 400), (0, 0, 0))
+    ImageDraw.Draw(supersampled).ellipse((40, 40, 360, 360), fill=(36, 156, 215))
+    source = supersampled.resize((200, 200), Image.Resampling.LANCZOS)
+
+    result = remove_flat_background(source, tolerance=32)
+
+    source_rgb = np.asarray(source)
+    result_rgb = np.asarray(result)[:, :, :3]
+    assert np.array_equal(result_rgb, source_rgb)
+
+
 def test_tiny_neutral_dark_speckles_are_removed_but_dark_artwork_is_kept():
     image = Image.new("RGB", (200, 200), (255, 255, 255))
     draw = ImageDraw.Draw(image)

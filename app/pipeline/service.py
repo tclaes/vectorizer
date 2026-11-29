@@ -6,7 +6,7 @@ from PIL import Image
 
 from app.pipeline.canvas import DEFAULT_HEIGHT_CM, DEFAULT_WIDTH_CM, fit_to_canvas
 from app.pipeline.cutout import remove_flat_background
-from app.pipeline.export import DEFAULT_COLORS, encode_png, trace_to_svg
+from app.pipeline.export import DEFAULT_COLORS, DEFAULT_MAX_PATHS, encode_png, trace_to_svg
 
 
 @dataclass(frozen=True)
@@ -15,7 +15,7 @@ class ProcessOptions:
     width_cm: float = DEFAULT_WIDTH_CM
     height_cm: float = DEFAULT_HEIGHT_CM
     max_colors: int = DEFAULT_COLORS
-    max_paths: int = 500
+    max_paths: int = DEFAULT_MAX_PATHS
 
 
 @dataclass(frozen=True)

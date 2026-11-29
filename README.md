@@ -32,22 +32,23 @@ Open <http://localhost:8000>.
 1. Choose a PNG or JPEG with the file picker, or drop it onto the page.
 2. Pick a print size **in centimeters**. The default is 30×30 cm; A4, A3 and custom sizes are available.
 3. Adjust **Background tolerance** (0–128, default 32) if the cutout is too aggressive or leaves background behind.
-4. Adjust **Vector colors** (2–64, default 16) to cap the SVG color palette; fewer colors mean simpler paths.
+4. Adjust **Vector colors** (2–256, default 256) to set the SVG palette; higher values follow the PNG more closely, lower values give simpler paths.
 5. Click **Vectorize**, check both previews, then download the SVG and/or PNG.
 
-The cutout removes every pixel that matches the sampled background color within
-the tolerance, including white pockets enclosed inside the artwork. Edge pixels
-get a soft alpha ramp; coverage is estimated against the sampled subject colors
-and the background contribution is removed, so anti-aliased borders do not leave
-a gray or pale halo — including gray edge pixels around white letters on dark
-artwork. Near-background pixels connected to the border and tiny neutral dark
-specks are also removed, so black background residue does not survive the
-cutout; larger deliberate dark shapes
-are preserved. It is intended for flat art, logos and line art on a plain
+The cutout only changes the alpha channel: every visible pixel keeps the exact
+RGB values from the source image. It removes every pixel that matches the
+sampled background color within the tolerance, including white pockets enclosed
+inside the artwork. Coverage of anti-aliased edges is estimated against the
+sampled subject colors, so those pixels become semi-transparent instead of
+opaque gray lines; their original colors are never rewritten. Near-background
+pixels connected to the border and tiny neutral dark specks are also removed,
+so black background residue does not survive the cutout; larger deliberate dark
+shapes are preserved. It is intended for flat art, logos and line art on a plain
 background; light subject colors close to the background can also be removed, so
-lower the tolerance if that happens. White elements are treated as background
-because DTF white is created by the RIP software, not by artwork pixels. It is
-not a photo background remover; that is planned for Phase 2.
+lower the tolerance if that happens. White pixels are removed only when they
+match the sampled background; white artwork on a dark background is preserved.
+The DTF RIP generates the white underbase, so no white underbase is added here.
+It is not a photo background remover; that is planned for Phase 2.
 
 ## Outputs
 
@@ -57,11 +58,12 @@ not a photo background remover; that is planned for Phase 2.
   cannot bleed into edge pixels as a dark fringe. Pixel dimensions are
   `cm × 300 ÷ 2.54`, so a 30×30 cm canvas is 3543×3543 px. Some RIP software
   ignores DPI metadata; the pixel dimensions still encode the print size.
-- **SVG:** layered colored paths approximating the cutout, using at most 16
-  colors and 500 paths by default. Paths filled with the removed background
-  color are discarded, and the trace is simplified until it fits the path cap.
-  Set `max_colors` (2–64) to change the palette size. The SVG is editable and
-  scalable, but the PNG remains the faithful print master.
+- **SVG:** layered colored paths traced from the cutout with high color detail
+  (up to 256 colors and 10000 paths by default) so it follows the PNG closely.
+  Paths filled with the removed background color are discarded; a trace that
+  exceeds the path cap is simplified. Set `max_colors` (2–256) for a smaller
+  palette, for example 16. The SVG is editable and scalable, but the PNG remains
+  the faithful print master.
 - Generated files are kept in a temporary directory for one hour by default.
   Override with `VECTORIZER_OUTPUT_DIR` and `VECTORIZER_OUTPUT_TTL` (seconds).
 
@@ -73,7 +75,7 @@ transparent artwork.
 ```bash
 curl -F "file=@artwork.png" \
      -F "width_cm=30" -F "height_cm=30" \
-     -F "tolerance=32" -F "max_colors=16" \
+     -F "tolerance=32" -F "max_colors=256" \
      http://localhost:8000/api/vectorize
 ```
 

@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from app.pipeline.errors import InvalidUploadError
+from app.pipeline.export import MAX_COLORS, MAX_PATHS
 from app.pipeline.service import ProcessOptions, process_image
 from app.pipeline.validate import decode_upload
 from app.store import ArtifactStore
@@ -53,8 +54,8 @@ def _validate_options(
         ("width_cm", width_cm, 1, 100),
         ("height_cm", height_cm, 1, 100),
         ("tolerance", tolerance, 0, 128),
-        ("max_colors", max_colors, 2, 64),
-        ("max_paths", max_paths, 1, 2000),
+        ("max_colors", max_colors, 2, MAX_COLORS),
+        ("max_paths", max_paths, 1, MAX_PATHS),
     )
     for name, value, minimum, maximum in limits:
         if not minimum <= value <= maximum:
@@ -74,8 +75,8 @@ async def vectorize(
     width_cm: float = Form(30.0),
     height_cm: float = Form(30.0),
     tolerance: int = Form(32),
-    max_colors: int = Form(16),
-    max_paths: int = Form(500),
+    max_colors: int = Form(256),
+    max_paths: int = Form(10000),
 ) -> VectorizeResponse:
     _validate_options(width_cm, height_cm, tolerance, max_colors, max_paths)
     data = await file.read()

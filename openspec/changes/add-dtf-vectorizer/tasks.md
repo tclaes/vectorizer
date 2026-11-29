@@ -65,6 +65,11 @@
 - [x] 12.1 Estimate edge coverage from an eroded palette of subject colors instead of a distance ramp; verify white lettering on black has no mid-gray halo pixels
 - [x] 12.2 Snap traced SVG fills to the quantized palette; verify a source with many colors produces at most 16 distinct fills
 
+## 13. Preserve source colors and maximize SVG fidelity
+
+- [x] 13.1 Copy source RGB unchanged into the cutout and limit background removal to alpha; verify a fixture with anti-aliased artwork has byte-identical RGB values
+- [x] 13.2 Trace the SVG with full color depth by default (256 colors, 10000 paths, polygon mode); verify a many-color fixture keeps more than 16 distinct fills
+
 ## Workflow follow-up
 
 - Open a follow-up OpenSpec change for Phase 2: model-based photo cutout using a pinned commercially usable model, Docker packaging, and portrait test fixtures.

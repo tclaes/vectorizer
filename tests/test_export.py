@@ -97,6 +97,22 @@ def test_svg_fills_are_snapped_to_the_sixteen_color_palette():
     assert 1 < len(fills) <= 16
 
 
+def test_default_svg_keeps_the_full_source_palette():
+    image = Image.new("RGBA", (300, 300), (0, 0, 0, 255))
+    draw = ImageDraw.Draw(image)
+    for index in range(64):
+        color = (index * 4, 255 - index * 3, (index * 7) % 256, 255)
+        x = (index % 8) * 36
+        y = (index // 8) * 36
+        draw.rectangle((x, y, x + 34, y + 34), fill=color)
+
+    svg, _ = trace_to_svg(image)
+    fills = set(re.findall(r'fill="(#[0-9a-fA-F]{6})"', svg))
+
+    assert len(fills) > 16
+    assert len(fills) <= 256
+
+
 def test_background_colored_paths_are_not_traced():
     image = Image.new("RGB", (200, 200), (0, 0, 0))
     ImageDraw.Draw(image).ellipse((50, 50, 150, 150), fill=(220, 30, 30))

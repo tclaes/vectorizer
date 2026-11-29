@@ -118,7 +118,11 @@ def _projected_alpha(
 
 
 def remove_flat_background(image: Image.Image, tolerance: int) -> Image.Image:
-    """Return an RGBA copy with the background removed and clean, feathered edges."""
+    """Return an RGBA copy with only the background made transparent.
+
+    The RGB channels are copied unchanged from the source; edge work is limited
+    to the alpha channel so the artwork keeps its original colors.
+    """
     if not 0 <= tolerance <= 128:
         raise ValueError("tolerance must be between 0 and 128")
 
@@ -138,6 +142,8 @@ def remove_flat_background(image: Image.Image, tolerance: int) -> Image.Image:
 
     palette = _foreground_palette(pixels, background_mask, distance, tolerance)
     alpha_small = _projected_alpha(pixels, background, palette, background_mask)
+    alpha_small[alpha_small < 0.4] = 0.0
+    alpha_small[alpha_small >= 0.95] = 1.0
 
     alpha_image = Image.fromarray((alpha_small * 255).astype(np.uint8))
     alpha = (
@@ -145,15 +151,9 @@ def remove_flat_background(image: Image.Image, tolerance: int) -> Image.Image:
         / 255
     )
 
-    source_array = np.asarray(source).astype(np.float64)
-    alpha = np.minimum(alpha, source_array[:, :, 3] / 255)
-    factor = alpha[:, :, None]
-    rgb = source_array[:, :, :3]
-    decontaminated = np.clip(
-        (rgb - (1 - factor) * background) / np.maximum(factor, 1e-6), 0, 255
-    )
+    source_array = np.asarray(source)
+    alpha = np.minimum(alpha, source_array[:, :, 3].astype(np.float64) / 255)
 
-    result = np.empty_like(source_array)
-    result[:, :, :3] = np.where(factor > 0, decontaminated, rgb)
-    result[:, :, 3] = alpha * 255
-    return Image.fromarray(np.clip(result, 0, 255).astype(np.uint8))
+    result = source_array.copy()
+    result[:, :, 3] = np.rint(alpha * 255).astype(np.uint8)
+    return Image.fromarray(result)
