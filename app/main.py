@@ -43,15 +43,15 @@ class VectorizeResponse(BaseModel):
 
 
 def _validate_options(
-    width_in: float,
-    height_in: float,
+    width_cm: float,
+    height_cm: float,
     tolerance: int,
     color_detail: int,
     max_paths: int,
 ) -> None:
     limits = (
-        ("width_in", width_in, 1, 40),
-        ("height_in", height_in, 1, 40),
+        ("width_cm", width_cm, 1, 100),
+        ("height_cm", height_cm, 1, 100),
         ("tolerance", tolerance, 0, 128),
         ("color_detail", color_detail, 2, 8),
         ("max_paths", max_paths, 1, 2000),
@@ -71,13 +71,13 @@ def index() -> FileResponse:
 @app.post("/api/vectorize", response_model=VectorizeResponse)
 async def vectorize(
     file: UploadFile = File(...),
-    width_in: float = Form(12.0),
-    height_in: float = Form(12.0),
+    width_cm: float = Form(30.0),
+    height_cm: float = Form(30.0),
     tolerance: int = Form(32),
     color_detail: int = Form(4),
     max_paths: int = Form(500),
 ) -> VectorizeResponse:
-    _validate_options(width_in, height_in, tolerance, color_detail, max_paths)
+    _validate_options(width_cm, height_cm, tolerance, color_detail, max_paths)
     data = await file.read()
     try:
         image = decode_upload(data)
@@ -86,8 +86,8 @@ async def vectorize(
 
     options = ProcessOptions(
         tolerance=tolerance,
-        width_in=width_in,
-        height_in=height_in,
+        width_cm=width_cm,
+        height_cm=height_cm,
         color_detail=color_detail,
         max_paths=max_paths,
     )

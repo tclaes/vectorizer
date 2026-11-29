@@ -11,21 +11,25 @@ from app.pipeline.export import encode_png, trace_to_svg
 from app.pipeline.validate import decode_upload
 
 
-def test_default_canvas_is_twelve_inches_at_300_dpi(flat_art_png):
+def test_default_canvas_is_thirty_cm_at_300_dpi(flat_art_png):
     canvas = fit_to_canvas(decode_upload(flat_art_png))
-    assert canvas.size == (3600, 3600)
+    assert canvas.size == (3543, 3543)
     assert canvas.getpixel((0, 0))[3] == 0
-    assert canvas.getpixel((1800, 1800))[3] == 255
+    assert canvas.getpixel((1771, 1771))[3] == 255
+
+
+def test_canvas_size_follows_cm_to_pixels_conversion(flat_art_png):
+    assert fit_to_canvas(decode_upload(flat_art_png), 10, 10).size == (1181, 1181)
 
 
 def test_non_square_size_is_applied(flat_art_png):
-    assert fit_to_canvas(decode_upload(flat_art_png), 2, 1).size == (600, 300)
+    assert fit_to_canvas(decode_upload(flat_art_png), 5.08, 2.54).size == (600, 300)
 
 
 def test_nonsquare_artwork_is_centered_on_square_canvas():
     image = Image.new("RGBA", (200, 100), (0, 0, 0, 0))
     ImageDraw.Draw(image).rectangle((0, 0, 199, 99), fill=(220, 30, 30, 255))
-    canvas = fit_to_canvas(image, 2, 2)
+    canvas = fit_to_canvas(image, 5.08, 5.08)
     assert canvas.size == (600, 600)
     assert canvas.getpixel((300, 225))[3] == 255
     assert canvas.getpixel((300, 149))[3] == 0
@@ -33,7 +37,7 @@ def test_nonsquare_artwork_is_centered_on_square_canvas():
 
 
 def test_png_has_alpha_and_300_dpi_metadata(flat_art_png):
-    png = encode_png(fit_to_canvas(decode_upload(flat_art_png), 2, 2))
+    png = encode_png(fit_to_canvas(decode_upload(flat_art_png), 5.08, 5.08))
     image = Image.open(BytesIO(png))
     assert image.mode == "RGBA"
     assert image.info["dpi"][0] == pytest.approx(300, abs=1)

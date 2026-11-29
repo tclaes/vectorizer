@@ -18,16 +18,17 @@
 
       <label for="size">Print size</label>
       <select id="size">
-        <option value="12x12" selected>12 × 12 inches</option>
-        <option value="a4">A4 (8.27 × 11.69 inches)</option>
+        <option value="30x30" selected>30 × 30 cm</option>
+        <option value="a4">A4 (21 × 29.7 cm)</option>
+        <option value="a3">A3 (29.7 × 42 cm)</option>
         <option value="custom">Custom</option>
       </select>
 
       <div id="custom" hidden>
-        <label for="width">Width (inches)</label>
-        <input id="width" type="number" min="1" max="40" step="0.1" value="12">
-        <label for="height">Height (inches)</label>
-        <input id="height" type="number" min="1" max="40" step="0.1" value="12">
+        <label for="width">Width (cm)</label>
+        <input id="width" type="number" min="1" max="100" step="0.1" value="30">
+        <label for="height">Height (cm)</label>
+        <input id="height" type="number" min="1" max="100" step="0.1" value="30">
       </div>
 
       <label for="tolerance">Background tolerance: <output id="toleranceValue">32</output></label>

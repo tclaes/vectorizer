@@ -56,7 +56,7 @@ The system SHALL fit artwork into the selected print size at 300 DPI, preserving
 #### Scenario: Default canvas
 
 - **WHEN** no print size is specified
-- **THEN** the canvas is 12×12 inches, equivalent to 3600×3600 pixels at 300 DPI
+- **THEN** the canvas is 30×30 cm, equivalent to 3543×3543 pixels at 300 DPI
 
 #### Scenario: Non-square source artwork
 
@@ -65,8 +65,8 @@ The system SHALL fit artwork into the selected print size at 300 DPI, preserving
 
 #### Scenario: Custom print size
 
-- **WHEN** a custom size in inches is specified
-- **THEN** the canvas pixel dimensions equal the inch values multiplied by 300
+- **WHEN** a custom size in centimeters is specified
+- **THEN** the canvas pixel dimensions equal the centimeter values multiplied by 300 ÷ 2.54
 
 ### Requirement: Print PNG export
 

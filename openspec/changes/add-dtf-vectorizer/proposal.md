@@ -9,7 +9,7 @@ Preparing artwork for DTF transfers means producing clean transparent artwork th
 - Add a local web app that accepts PNG/JPEG artwork and produces a print-ready transparent PNG plus a layered SVG.
 - Add a deterministic flat-art cutout that turns a near-uniform background transparent with an adjustable tolerance.
 - Add color-preserving vector tracing with a path/color cap so full-color SVGs stay usable.
-- Add a single-page browser UI: upload, print-size preset (default 12×12"), a few controls, preview, and two downloads.
+- Add a single-page browser UI: upload, print-size preset in centimeters (default 30×30 cm), a few controls, preview, and two downloads.
 - Add a Python 3.13 venv-based setup, MIT license, and automated ruff/pytest checks.
 - Explicitly exclude AI/photo background removal and Docker packaging from this change; they belong to a Phase 2 follow-up change.
 

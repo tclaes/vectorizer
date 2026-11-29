@@ -22,10 +22,11 @@ function updateFileName() {
   drop.textContent = file ? `Selected: ${file.name}` : "Or drop an image here";
 }
 
-function sizeInches() {
+function sizeCm() {
   const preset = sizeSelect.value;
-  if (preset === "12x12") return ["12", "12"];
-  if (preset === "a4") return ["8.27", "11.69"];
+  if (preset === "30x30") return ["30", "30"];
+  if (preset === "a4") return ["21", "29.7"];
+  if (preset === "a3") return ["29.7", "42"];
   return [widthInput.value, heightInput.value];
 }
 
@@ -69,11 +70,11 @@ form.addEventListener("submit", async (e) => {
     return;
   }
 
-  const [widthIn, heightIn] = sizeInches();
+  const [widthCm, heightCm] = sizeCm();
   const body = new FormData();
   body.append("file", fileInput.files[0]);
-  body.append("width_in", widthIn);
-  body.append("height_in", heightIn);
+  body.append("width_cm", widthCm);
+  body.append("height_cm", heightCm);
   body.append("tolerance", tolerance.value);
   body.append("color_detail", colorDetail.value);
 

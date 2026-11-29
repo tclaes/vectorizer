@@ -29,11 +29,11 @@ See `proposal.md` for motivation. The project is a greenfield, single-user app t
 
 3. **Color tracing with stacked layers and a path cap.** The tracer runs in color mode with hierarchical stacking, and exposes color precision, speckle filtering, and corner threshold. A hard cap on generated paths keeps the SVG editable. Alternative: binary-only tracing (Potrace style) — rejected because it cannot preserve full color.
 
-4. **Synchronous endpoint with per-request output directory.** `POST /api/vectorize` writes artifacts to a UUID-named temporary directory and returns URLs under `/outputs/{id}/{filename}`. Alternative: inline base64 in the JSON response — rejected because a 3600×3600 PNG would make responses large and hard to cache.
+4. **Synchronous endpoint with per-request output directory.** `POST /api/vectorize` writes artifacts to a UUID-named temporary directory and returns URLs under `/outputs/{id}/{filename}`. Alternative: inline base64 in the JSON response — rejected because a 3543×3543 PNG would make responses large and hard to cache.
 
 5. **Python 3.13 virtual environment, no Docker in v1.** `pyproject.toml` pins the interpreter and dependencies; CI uses the same version. Alternative: Docker from day one — rejected because the app is local and single-user, and a venv is faster on Apple Silicon with fewer moving parts.
 
-6. **Fixed 300 DPI with a 12×12" default.** Artwork is fitted into the target inch canvas with aspect ratio preserved and transparent padding. A 12×12" canvas is 3600×3600 px. DPI is written into the PNG metadata as well as implied by the pixel dimensions.
+6. **Fixed 300 DPI with a 30×30 cm default.** Print sizes are specified in centimeters and converted as `px = cm × 300 ÷ 2.54`. Artwork is fitted into the target canvas with aspect ratio preserved and transparent padding. A 30×30 cm canvas is 3543×3543 px. DPI is written into the PNG metadata as well as implied by the pixel dimensions.
 
 7. **Model license policy for Phase 2.** Any future cutout model MUST be pinned to one with commercially usable weights (for example `u2netp` or `isnet-general-use`). The rembg default `bria-rmbg` MUST NOT be used because its weights require a paid commercial agreement.
 

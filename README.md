@@ -2,7 +2,7 @@
 
 A small local web app that turns flat artwork into DTF-print-ready assets:
 
-- a transparent **PNG at 300 DPI** (default canvas 12×12", 3600×3600 px), and
+- a transparent **PNG at 300 DPI** (default canvas 30×30 cm, 3543×3543 px), and
 - a layered, editable **SVG** that preserves color.
 
 Images are processed locally. No account, no upload to a third party.
@@ -30,7 +30,7 @@ Open <http://localhost:8000>.
 ## Use the page
 
 1. Choose a PNG or JPEG with the file picker, or drop it onto the page.
-2. Pick a print size. The default is 12×12 inches; A4 and custom sizes are available.
+2. Pick a print size **in centimeters**. The default is 30×30 cm; A4, A3 and custom sizes are available.
 3. Adjust **Background tolerance** (0–128, default 32) if the cutout is too aggressive or leaves background behind.
 4. Adjust **Color detail** (2–8, default 4) if the SVG has too many or too few paths.
 5. Click **Vectorize**, check both previews, then download the SVG and/or PNG.
@@ -43,8 +43,9 @@ photo background remover; that is planned for Phase 2.
 
 - **PNG:** RGBA with a transparent background and 300 DPI metadata. Artwork is
   scaled to fit the chosen canvas with its aspect ratio preserved and centered
-  on transparent padding. A 12×12" canvas is 3600×3600 px. Some RIP software
-  ignores DPI metadata; the pixel dimensions still encode the print size.
+  on transparent padding. Pixel dimensions are `cm × 300 ÷ 2.54`, so a 30×30 cm
+  canvas is 3543×3543 px. Some RIP software ignores DPI metadata; the pixel
+  dimensions still encode the print size.
 - **SVG:** layered colored paths approximating the cutout, with a maximum of
   500 paths by default. The trace is simplified until it fits the cap. The SVG
   is editable and scalable, but the PNG remains the faithful print master.
@@ -58,7 +59,7 @@ transparent artwork.
 
 ```bash
 curl -F "file=@artwork.png" \
-     -F "width_in=12" -F "height_in=12" \
+     -F "width_cm=30" -F "height_cm=30" \
      -F "tolerance=32" -F "color_detail=4" \
      http://localhost:8000/api/vectorize
 ```

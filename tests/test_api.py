@@ -14,7 +14,7 @@ def test_vectorize_and_fetch_artifacts(tmp_path, monkeypatch, flat_art_png):
         response = client.post(
             "/api/vectorize",
             files={"file": ("art.png", flat_art_png, "image/png")},
-            data={"width_in": "2", "height_in": "2"},
+            data={"width_cm": "5.08", "height_cm": "5.08"},
         )
         assert response.status_code == 200
         payload = response.json()
@@ -64,7 +64,7 @@ def test_expired_artifact_returns_404(tmp_path, monkeypatch, flat_art_png):
         response = client.post(
             "/api/vectorize",
             files={"file": ("art.png", flat_art_png, "image/png")},
-            data={"width_in": "2", "height_in": "2"},
+            data={"width_cm": "5.08", "height_cm": "5.08"},
         )
         payload = response.json()
         assert client.get(payload["png_url"]).status_code == 404

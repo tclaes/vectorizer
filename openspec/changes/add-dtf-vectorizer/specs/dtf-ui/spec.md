@@ -27,12 +27,12 @@ The system SHALL let a user pick or drop a PNG or JPEG file and show the selecte
 
 ### Requirement: Processing controls
 
-The system SHALL offer a print-size preset defaulting to 12×12 inches, a background tolerance control, and a color detail control.
+The system SHALL offer a print-size preset defaulting to 30×30 cm, a background tolerance control, and a color detail control.
 
 #### Scenario: Default controls
 
 - **WHEN** the page is first loaded
-- **THEN** the size preset reads 12×12 inches and the tolerance and color detail controls show documented defaults
+- **THEN** the size preset reads 30×30 cm and the tolerance and color detail controls show documented defaults
 
 #### Scenario: Changed controls
 
