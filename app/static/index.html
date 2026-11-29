@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vectorizer</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <h1>Vectorizer</h1>
+    <p class="intro">Turn flat artwork into a transparent 300 DPI PNG and a layered SVG for DTF transfers.</p>
+
+    <form id="form">
+      <label for="file">Artwork (PNG or JPEG)</label>
+      <input id="file" name="file" type="file" accept="image/png,image/jpeg" required>
+      <div id="drop" class="drop" aria-live="polite">Or drop an image here</div>
+
+      <label for="size">Print size</label>
+      <select id="size">
+        <option value="12x12" selected>12 × 12 inches</option>
+        <option value="a4">A4 (8.27 × 11.69 inches)</option>
+        <option value="custom">Custom</option>
+      </select>
+
+      <div id="custom" hidden>
+        <label for="width">Width (inches)</label>
+        <input id="width" type="number" min="1" max="40" step="0.1" value="12">
+        <label for="height">Height (inches)</label>
+        <input id="height" type="number" min="1" max="40" step="0.1" value="12">
+      </div>
+
+      <label for="tolerance">Background tolerance: <output id="toleranceValue">32</output></label>
+      <input id="tolerance" type="range" min="0" max="128" value="32">
+
+      <label for="colorDetail">Color detail: <output id="colorValue">4</output></label>
+      <input id="colorDetail" type="range" min="2" max="8" value="4">
+
+      <button id="submit" type="submit">Vectorize</button>
+    </form>
+
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <section id="results" hidden>
+      <h2>Results</h2>
+      <div class="previews">
+        <figure>
+          <img id="svgPreview" alt="SVG preview">
+          <figcaption>SVG</figcaption>
+        </figure>
+        <figure>
+          <img id="pngPreview" alt="PNG preview">
+          <figcaption>PNG</figcaption>
+        </figure>
+      </div>
+      <p id="metadata"></p>
+      <p class="downloads">
+        <a id="svgDownload" download="artwork.svg" href="#">Download SVG</a>
+        <a id="pngDownload" download="artwork.png" href="#">Download PNG</a>
+      </p>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

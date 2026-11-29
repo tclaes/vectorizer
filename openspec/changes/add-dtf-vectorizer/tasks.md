@@ -2,42 +2,42 @@
 
 ## 1. Project scaffold
 
-- [ ] 1.1 Add `pyproject.toml` pinning Python 3.13, runtime dependencies, and ruff/pytest configuration; verify `pip install -e .` succeeds in a fresh Python 3.13 virtual environment
-- [ ] 1.2 Add a GitHub Actions workflow that runs ruff and pytest on Python 3.13; verify the workflow passes on a pushed branch
-- [ ] 1.3 Document setup and verification commands in `README.md`; verify every documented command runs verbatim from a clean clone
+- [x] 1.1 Add `pyproject.toml` pinning Python 3.13, runtime dependencies, and ruff/pytest configuration; verify `pip install -e .` succeeds in a fresh Python 3.13 virtual environment
+- [x] 1.2 Add a GitHub Actions workflow that runs ruff and pytest on Python 3.13; verify the workflow passes on a pushed branch
+- [x] 1.3 Document setup and verification commands in `README.md`; verify every documented command runs verbatim from a clean clone
 
 ## 2. Image pipeline: validation and cutout
 
-- [ ] 2.1 Implement image decoding and input validation from the `image-pipeline` spec; verify unit tests cover PNG, JPEG, unsupported format, 20 MB limit, and 4000 px limit
-- [ ] 2.2 Implement border flood-fill cutout with a configurable tolerance; verify fixture tests assert a transparent background, an opaque subject, and preservation of existing alpha
-- [ ] 2.3 Document the cutout behavior and tolerance limits in `README.md`; verify a manual run matches the documented behavior
+- [x] 2.1 Implement image decoding and input validation from the `image-pipeline` spec; verify unit tests cover PNG, JPEG, unsupported format, 20 MB limit, and 4000 px limit
+- [x] 2.2 Implement border flood-fill cutout with a configurable tolerance; verify fixture tests assert a transparent background, an opaque subject, and preservation of existing alpha
+- [x] 2.3 Document the cutout behavior and tolerance limits in `README.md`; verify a manual run matches the documented behavior
 
 ## 3. Image pipeline: canvas and exports
 
-- [ ] 3.1 Implement 300 DPI canvas fitting with a 12×12" default, aspect ratio preservation, and transparent padding; verify tests confirm 12×12" produces 3600×3600 pixels and non-square input is centered
-- [ ] 3.2 Implement print PNG export with alpha and 300 DPI metadata; verify tests confirm `dpi == (300, 300)` and zero-alpha background pixels
-- [ ] 3.3 Implement color SVG export with configurable precision and a path cap; verify tests confirm valid SVG, colored paths, transparent background, and path count within the cap
-- [ ] 3.4 Document output formats, the 300 DPI convention, and the SVG path cap in `README.md`; verify the documented examples reproduce the same artifacts
+- [x] 3.1 Implement 300 DPI canvas fitting with a 12×12" default, aspect ratio preservation, and transparent padding; verify tests confirm 12×12" produces 3600×3600 pixels and non-square input is centered
+- [x] 3.2 Implement print PNG export with alpha and 300 DPI metadata; verify tests confirm `dpi == (300, 300)` and zero-alpha background pixels
+- [x] 3.3 Implement color SVG export with configurable precision and a path cap; verify tests confirm valid SVG, colored paths, transparent background, and path count within the cap
+- [x] 3.4 Document output formats, the 300 DPI convention, and the SVG path cap in `README.md`; verify the documented examples reproduce the same artifacts
 
 ## 4. API
 
-- [ ] 4.1 Add `POST /api/vectorize` with multipart file upload and validated options; verify a `TestClient` success response contains `svg_url`, `png_url`, pixel dimensions, and path count
-- [ ] 4.2 Add artifact serving with per-request isolation; verify returned URLs serve SVG and PNG content types and an unknown request identifier returns 404
-- [ ] 4.3 Add time-to-live and startup cleanup for temporary artifacts; verify expired and stale artifacts return 404 after the TTL and after a restart
-- [ ] 4.4 Add error handling for missing files and invalid options; verify client-error responses name the offending field
-- [ ] 4.5 Document the endpoint with a `curl` example in `README.md`; verify the example works against the local server
+- [x] 4.1 Add `POST /api/vectorize` with multipart file upload and validated options; verify a `TestClient` success response contains `svg_url`, `png_url`, pixel dimensions, and path count
+- [x] 4.2 Add artifact serving with per-request isolation; verify returned URLs serve SVG and PNG content types and an unknown request identifier returns 404
+- [x] 4.3 Add time-to-live and startup cleanup for temporary artifacts; verify expired and stale artifacts return 404 after the TTL and after a restart
+- [x] 4.4 Add error handling for missing files and invalid options; verify client-error responses name the offending field
+- [x] 4.5 Document the endpoint with a `curl` example in `README.md`; verify the example works against the local server
 
 ## 5. UI
 
-- [ ] 5.1 Build the single page with file picker, drag and drop, 12×12" default size preset, tolerance and color detail controls; verify a manual browser check shows correct defaults and the selected file name
-- [ ] 5.2 Wire the page to the API and render previews, downloads, and errors; verify a browser run downloads `.svg` and `.png` files and shows an error on failure
-- [ ] 5.3 Verify local-only behavior; confirm the browser network panel shows requests only to localhost during load and processing
-- [ ] 5.4 Document UI usage in `README.md`; verify a first-time user can follow the steps without extra explanation
+- [x] 5.1 Build the single page with file picker, drag and drop, 12×12" default size preset, tolerance and color detail controls; verify a manual browser check shows correct defaults and the selected file name
+- [x] 5.2 Wire the page to the API and render previews, downloads, and errors; verify a browser run downloads `.svg` and `.png` files and shows an error on failure
+- [x] 5.3 Verify local-only behavior; confirm the browser network panel shows requests only to localhost during load and processing
+- [x] 5.4 Document UI usage in `README.md`; verify a first-time user can follow the steps without extra explanation
 
 ## 6. Integration and quality gates
 
-- [ ] 6.1 Run an end-to-end smoke test with a sample flat-art image; verify the downloaded PNG is 3600×3600 RGBA at 300 DPI and the SVG parses with colored paths
-- [ ] 6.2 Run the full quality gate; verify `pytest -q`, `ruff check .`, and `openspec validate add-dtf-vectorizer --strict` all pass
+- [x] 6.1 Run an end-to-end smoke test with a sample flat-art image; verify the downloaded PNG is 3600×3600 RGBA at 300 DPI and the SVG parses with colored paths
+- [x] 6.2 Run the full quality gate; verify `pytest -q`, `ruff check .`, and `openspec validate add-dtf-vectorizer --strict` all pass
 
 ## Workflow follow-up
 

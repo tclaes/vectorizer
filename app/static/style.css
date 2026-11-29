@@ -1,0 +1,119 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.45;
+  color: #1a1a1a;
+  background: #f6f6f4;
+}
+
+body {
+  margin: 0;
+  padding: 2rem 1rem;
+}
+
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid #deded9;
+  border-radius: 8px;
+  padding: 1.5rem;
+}
+
+h1 {
+  margin-top: 0;
+  font-size: 1.6rem;
+}
+
+.intro {
+  color: #555;
+  margin-top: 0;
+}
+
+form {
+  display: grid;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+label {
+  font-weight: 600;
+  margin-top: 0.7rem;
+}
+
+input[type="range"] {
+  width: 100%;
+}
+
+input[type="number"], select {
+  padding: 0.4rem;
+  font: inherit;
+  max-width: 14rem;
+}
+
+.drop {
+  border: 1px dashed #aaa;
+  border-radius: 6px;
+  padding: 1rem;
+  text-align: center;
+  color: #666;
+}
+
+.drop.active {
+  border-color: #2a6fdb;
+  background: #eef4ff;
+}
+
+button {
+  margin-top: 1rem;
+  padding: 0.7rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  border-radius: 6px;
+  background: #2a6fdb;
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.error {
+  border-left: 4px solid #c62828;
+  background: #fff2f2;
+  padding: 0.7rem;
+}
+
+.previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+figure {
+  margin: 0;
+  flex: 1 1 14rem;
+}
+
+figure img {
+  width: 100%;
+  max-height: 18rem;
+  object-fit: contain;
+  background-image: linear-gradient(45deg, #eee 25%, transparent 25%),
+    linear-gradient(-45deg, #eee 25%, transparent 25%);
+  background-size: 16px 16px;
+  border: 1px solid #ddd;
+}
+
+figcaption {
+  text-align: center;
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.downloads a {
+  margin-right: 1rem;
+}

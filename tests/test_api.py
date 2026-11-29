@@ -1,0 +1,81 @@
+"""HTTP contract tests."""
+
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+
+from app import main
+from app.store import ArtifactStore
+
+
+def test_vectorize_and_fetch_artifacts(tmp_path, monkeypatch, flat_art_png):
+    monkeypatch.setattr(main, "store", ArtifactStore(tmp_path, 3600))
+    with TestClient(main.app) as client:
+        response = client.post(
+            "/api/vectorize",
+            files={"file": ("art.png", flat_art_png, "image/png")},
+            data={"width_in": "2", "height_in": "2"},
+        )
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["width_px"] == 600
+        assert payload["height_px"] == 600
+        assert payload["path_count"] >= 1
+
+        svg = client.get(payload["svg_url"])
+        assert svg.status_code == 200
+        assert svg.headers["content-type"].startswith("image/svg+xml")
+
+        png = client.get(payload["png_url"])
+        assert png.status_code == 200
+        assert png.headers["content-type"].startswith("image/png")
+
+
+def test_missing_file_names_field(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "store", ArtifactStore(tmp_path, 3600))
+    with TestClient(main.app) as client:
+        response = client.post("/api/vectorize", data={})
+    assert response.status_code == 422
+    assert "file" in str(response.json()["detail"])
+
+
+def test_invalid_option_names_field(tmp_path, monkeypatch, flat_art_png):
+    monkeypatch.setattr(main, "store", ArtifactStore(tmp_path, 3600))
+    with TestClient(main.app) as client:
+        response = client.post(
+            "/api/vectorize",
+            files={"file": ("art.png", flat_art_png, "image/png")},
+            data={"tolerance": "999"},
+        )
+    assert response.status_code == 422
+    assert "tolerance" in response.json()["detail"]
+
+
+def test_unknown_artifact_returns_404(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, "store", ArtifactStore(tmp_path, 3600))
+    with TestClient(main.app) as client:
+        response = client.get(f"/outputs/{uuid4()}/artwork.png")
+    assert response.status_code == 404
+
+
+def test_expired_artifact_returns_404(tmp_path, monkeypatch, flat_art_png):
+    monkeypatch.setattr(main, "store", ArtifactStore(tmp_path, ttl_seconds=0))
+    with TestClient(main.app) as client:
+        response = client.post(
+            "/api/vectorize",
+            files={"file": ("art.png", flat_art_png, "image/png")},
+            data={"width_in": "2", "height_in": "2"},
+        )
+        payload = response.json()
+        assert client.get(payload["png_url"]).status_code == 404
+        assert client.get(payload["svg_url"]).status_code == 404
+
+
+def test_startup_cleanup_removes_stale_artifacts(tmp_path, monkeypatch):
+    stale_store = ArtifactStore(tmp_path, ttl_seconds=0)
+    stale_id = stale_store.create_job()
+    stale_store.write(stale_id, "artwork.png", b"data")
+    monkeypatch.setattr(main, "store", stale_store)
+    with TestClient(main.app):
+        pass
+    assert not stale_store.job_dir(stale_id).exists()

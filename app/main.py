@@ -1,0 +1,119 @@
+"""Local HTTP application for vectorizing DTF artwork."""
+
+from __future__ import annotations
+
+import os
+import tempfile
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from app.pipeline.errors import InvalidUploadError
+from app.pipeline.service import ProcessOptions, process_image
+from app.pipeline.validate import decode_upload
+from app.store import ArtifactStore
+
+STATIC_DIR = Path(__file__).parent / "static"
+OUTPUT_ROOT = Path(os.getenv("VECTORIZER_OUTPUT_DIR", Path(tempfile.gettempdir()) / "vectorizer"))
+OUTPUT_TTL = int(os.getenv("VECTORIZER_OUTPUT_TTL", "3600"))
+
+store = ArtifactStore(OUTPUT_ROOT, OUTPUT_TTL)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    store.cleanup_expired()
+    yield
+
+
+app = FastAPI(title="Vectorizer", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+class VectorizeResponse(BaseModel):
+    svg_url: str
+    png_url: str
+    width_px: int
+    height_px: int
+    path_count: int
+
+
+def _validate_options(
+    width_in: float,
+    height_in: float,
+    tolerance: int,
+    color_detail: int,
+    max_paths: int,
+) -> None:
+    limits = (
+        ("width_in", width_in, 1, 40),
+        ("height_in", height_in, 1, 40),
+        ("tolerance", tolerance, 0, 128),
+        ("color_detail", color_detail, 2, 8),
+        ("max_paths", max_paths, 1, 2000),
+    )
+    for name, value, minimum, maximum in limits:
+        if not minimum <= value <= maximum:
+            raise HTTPException(
+                status_code=422, detail=f"{name} must be between {minimum} and {maximum}"
+            )
+
+
+@app.get("/")
+def index() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.post("/api/vectorize", response_model=VectorizeResponse)
+async def vectorize(
+    file: UploadFile = File(...),
+    width_in: float = Form(12.0),
+    height_in: float = Form(12.0),
+    tolerance: int = Form(32),
+    color_detail: int = Form(4),
+    max_paths: int = Form(500),
+) -> VectorizeResponse:
+    _validate_options(width_in, height_in, tolerance, color_detail, max_paths)
+    data = await file.read()
+    try:
+        image = decode_upload(data)
+    except InvalidUploadError as exc:
+        raise HTTPException(status_code=422, detail=f"{exc.field}: {exc.message}") from exc
+
+    options = ProcessOptions(
+        tolerance=tolerance,
+        width_in=width_in,
+        height_in=height_in,
+        color_detail=color_detail,
+        max_paths=max_paths,
+    )
+    result = process_image(image, options)
+    job_id = store.create_job()
+    svg_url = store.write(job_id, "artwork.svg", result.svg.encode("utf-8"))
+    png_url = store.write(job_id, "artwork.png", result.png)
+    return VectorizeResponse(
+        svg_url=svg_url,
+        png_url=png_url,
+        width_px=result.width_px,
+        height_px=result.height_px,
+        path_count=result.path_count,
+    )
+
+
+@app.get("/outputs/{job_id}/{filename}")
+def get_artifact(job_id: str, filename: str) -> FileResponse:
+    if not store.is_valid_id(job_id) or filename not in {"artwork.svg", "artwork.png"}:
+        raise HTTPException(status_code=404, detail="Artifact not found")
+    if store.is_expired(job_id):
+        store.remove(job_id)
+        raise HTTPException(status_code=404, detail="Artifact not found")
+
+    path = store.job_dir(job_id) / filename
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Artifact not found")
+    media_type = "image/svg+xml" if filename.endswith(".svg") else "image/png"
+    return FileResponse(path, media_type=media_type)
