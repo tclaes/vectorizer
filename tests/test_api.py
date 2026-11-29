@@ -14,7 +14,7 @@ def test_vectorize_and_fetch_artifacts(tmp_path, monkeypatch, flat_art_png):
         response = client.post(
             "/api/vectorize",
             files={"file": ("art.png", flat_art_png, "image/png")},
-            data={"width_cm": "5.08", "height_cm": "5.08"},
+            data={"width_cm": "5.08", "height_cm": "5.08", "use_source_size": "false"},
         )
         assert response.status_code == 200
         payload = response.json()
@@ -29,6 +29,37 @@ def test_vectorize_and_fetch_artifacts(tmp_path, monkeypatch, flat_art_png):
         png = client.get(payload["png_url"])
         assert png.status_code == 200
         assert png.headers["content-type"].startswith("image/png")
+
+
+def test_default_output_uses_source_size_and_cmyk_pdf(tmp_path, monkeypatch, flat_art_png):
+    monkeypatch.setattr(main, "store", ArtifactStore(tmp_path, 3600))
+    with TestClient(main.app) as client:
+        response = client.post(
+            "/api/vectorize",
+            files={"file": ("art.png", flat_art_png, "image/png")},
+        )
+        assert response.status_code == 200
+        payload = response.json()
+        assert (payload["width_px"], payload["height_px"]) == (240, 180)
+        assert payload["pdf_url"]
+
+        pdf = client.get(payload["pdf_url"])
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"].startswith("application/pdf")
+        assert b"/DeviceCMYK" in pdf.content
+
+
+def test_rgb_mode_skips_the_pdf(tmp_path, monkeypatch, flat_art_png):
+    monkeypatch.setattr(main, "store", ArtifactStore(tmp_path, 3600))
+    with TestClient(main.app) as client:
+        response = client.post(
+            "/api/vectorize",
+            files={"file": ("art.png", flat_art_png, "image/png")},
+            data={"color_mode": "rgb", "use_source_size": "false"},
+        )
+    assert response.status_code == 200
+    assert response.json()["pdf_url"] is None
+    assert response.json()["width_px"] == 3543
 
 
 def test_missing_file_names_field(tmp_path, monkeypatch):
@@ -49,6 +80,18 @@ def test_invalid_option_names_field(tmp_path, monkeypatch, flat_art_png):
         )
     assert response.status_code == 422
     assert "tolerance" in response.json()["detail"]
+
+
+def test_invalid_color_mode_names_field(tmp_path, monkeypatch, flat_art_png):
+    monkeypatch.setattr(main, "store", ArtifactStore(tmp_path, 3600))
+    with TestClient(main.app) as client:
+        response = client.post(
+            "/api/vectorize",
+            files={"file": ("art.png", flat_art_png, "image/png")},
+            data={"color_mode": "lab"},
+        )
+    assert response.status_code == 422
+    assert "color_mode" in response.json()["detail"]
 
 
 def test_unknown_artifact_returns_404(tmp_path, monkeypatch):

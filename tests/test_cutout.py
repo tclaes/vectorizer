@@ -50,6 +50,23 @@ def test_antialiased_edge_is_feathered_instead_of_leaving_a_halo():
     assert alpha[100, 100] == 255
 
 
+def test_gray_anti_alias_lines_around_white_letters_are_removed():
+    image = Image.new("RGB", (200, 200), (0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((40, 40, 160, 160), fill=(255, 255, 255))
+    draw.rectangle((38, 38, 162, 162), outline=(128, 128, 128), width=2)
+
+    result = remove_flat_background(image, tolerance=32)
+    rgb = np.asarray(result)[:, :, :3].astype(np.float64)
+    alpha = np.asarray(result)[:, :, 3]
+    spread = rgb.max(axis=2) - rgb.min(axis=2)
+    luminance = rgb.mean(axis=2)
+    gray_line = (alpha > 0) & (spread <= 24) & (luminance >= 40) & (luminance <= 240)
+
+    assert not gray_line.any()
+    assert alpha[100, 100] == 255
+
+
 def test_cutout_never_changes_the_source_colors():
     supersampled = Image.new("RGB", (400, 400), (0, 0, 0))
     ImageDraw.Draw(supersampled).ellipse((40, 40, 360, 360), fill=(36, 156, 215))

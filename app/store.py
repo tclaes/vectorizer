@@ -7,7 +7,7 @@ import time
 import uuid
 from pathlib import Path
 
-ARTIFACT_NAMES = frozenset({"artwork.png", "artwork.svg"})
+ARTIFACT_NAMES = frozenset({"artwork.png", "artwork.svg", "artwork.pdf"})
 
 
 class ArtifactStore:

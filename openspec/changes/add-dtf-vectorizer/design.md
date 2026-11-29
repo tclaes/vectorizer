@@ -33,13 +33,16 @@ See `proposal.md` for motivation. The project is a greenfield, single-user app t
 
 5. **Python 3.13 virtual environment, no Docker in v1.** `pyproject.toml` pins the interpreter and dependencies; CI uses the same version. Alternative: Docker from day one — rejected because the app is local and single-user, and a venv is faster on Apple Silicon with fewer moving parts.
 
-6. **Fixed 300 DPI with a 30×30 cm default.** Print sizes are specified in centimeters and converted as `px = cm × 300 ÷ 2.54`. Artwork is fitted into the target canvas with aspect ratio preserved and transparent padding. A 30×30 cm canvas is 3543×3543 px. DPI is written into the PNG metadata as well as implied by the pixel dimensions.
+6. **300 DPI with source pixel dimensions by default.** The default canvas keeps the imported pixel dimensions unchanged, which also avoids resampling artifacts. Explicit print sizes are specified in centimeters and converted as `px = cm × 300 ÷ 2.54`; artwork is fitted with aspect ratio preserved and transparent padding. A 30×30 cm canvas is 3543×3543 px. DPI is written into the metadata as well as implied by the pixel dimensions.
 
 7. **Model license policy for Phase 2.** Any future cutout model MUST be pinned to one with commercially usable weights (for example `u2netp` or `isnet-general-use`). The rembg default `bria-rmbg` MUST NOT be used because its weights require a paid commercial agreement.
+
+8. **CMYK PDF for print workflows.** The default `color_mode=cmyk` adds a `DeviceCMYK` PDF at the same pixel dimensions as the PNG; `color_mode=rgb` skips it. CMYK PDF images cannot carry alpha, so the PDF is flattened onto white; the PNG remains the transparent master. PNG itself is RGB/RGBA only and is never labeled CMYK.
 
 ## Risks / Trade-offs
 
 - **High-fidelity SVG size and editability** → default to a 256-color, 10000-path trace, expose `max_colors` and `max_paths` to lower detail, and document that the PNG is the print master.
+- **CMYK PDF loses transparency** → document that the PDF is flattened onto white and keep the PNG as the transparent master; offer `color_mode=rgb` to skip PDF generation.
 - **Cutout can remove parts of the subject that match the background color** → expose a tolerance control and show a preview before download; document that white elements are treated as background for DTF.
 - **Python version mismatch on the Mac** → require 3.13 explicitly in README and CI; the 3.14 interpreter present locally is not supported by the Phase 2 model library.
 - **Some RIP software ignores DPI metadata** → pixel dimensions encode the print size, and README explains the 300 DPI convention.

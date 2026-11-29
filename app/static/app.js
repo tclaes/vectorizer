@@ -7,9 +7,11 @@ const widthInput = document.getElementById("width");
 const heightInput = document.getElementById("height");
 const tolerance = document.getElementById("tolerance");
 const vectorColors = document.getElementById("vectorColors");
+const colorMode = document.getElementById("colorMode");
 const submitButton = document.getElementById("submit");
 const errorBox = document.getElementById("error");
 const results = document.getElementById("results");
+const pdfDownload = document.getElementById("pdfDownload");
 
 function showError(message) {
   errorBox.textContent = message;
@@ -24,6 +26,7 @@ function updateFileName() {
 
 function sizeCm() {
   const preset = sizeSelect.value;
+  if (preset === "source") return ["30", "30"];
   if (preset === "30x30") return ["30", "30"];
   if (preset === "a4") return ["21", "29.7"];
   if (preset === "a3") return ["29.7", "42"];
@@ -73,6 +76,8 @@ form.addEventListener("submit", async (e) => {
   body.append("height_cm", heightCm);
   body.append("tolerance", tolerance.value);
   body.append("max_colors", vectorColors.value);
+  body.append("use_source_size", sizeSelect.value === "source" ? "true" : "false");
+  body.append("color_mode", colorMode.value);
 
   submitButton.disabled = true;
   submitButton.textContent = "Working…";
@@ -88,6 +93,8 @@ form.addEventListener("submit", async (e) => {
     document.getElementById("pngPreview").src = payload.png_url;
     document.getElementById("svgDownload").href = payload.svg_url;
     document.getElementById("pngDownload").href = payload.png_url;
+    pdfDownload.href = payload.pdf_url || "#";
+    pdfDownload.hidden = !payload.pdf_url;
     document.getElementById("metadata").textContent =
       `${payload.width_px} × ${payload.height_px} px at 300 DPI · ${payload.path_count} SVG paths`;
     results.hidden = false;

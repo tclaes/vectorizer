@@ -70,6 +70,12 @@
 - [x] 13.1 Copy source RGB unchanged into the cutout and limit background removal to alpha; verify a fixture with anti-aliased artwork has byte-identical RGB values
 - [x] 13.2 Trace the SVG with full color depth by default (256 colors, 10000 paths, polygon mode); verify a many-color fixture keeps more than 16 distinct fills
 
+## 14. Source-size default, CMYK PDF, and clean letter edges
+
+- [x] 14.1 Use the source pixel dimensions by default while keeping explicit centimeter print sizes available; verify an explicit size still produces 3543×3543 px for 30×30 cm
+- [x] 14.2 Generate a DeviceCMYK PDF by default and skip it in RGB mode; verify the API serves it with the PDF content type
+- [x] 14.3 Drop semi-transparent neutral gray pixels left by anti-aliased lettering; verify a white-on-black fixture has no visible gray outline
+
 ## Workflow follow-up
 
 - Open a follow-up OpenSpec change for Phase 2: model-based photo cutout using a pinned commercially usable model, Docker packaging, and portrait test fixtures.

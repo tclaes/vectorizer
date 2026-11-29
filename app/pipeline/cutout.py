@@ -10,6 +10,9 @@ RELAXED_CAP = 160
 DARK_MAX_CHANNEL = 48
 DARK_MAX_SPREAD = 24
 DARK_SPECKLE_MAX_PX = 256
+NEUTRAL_MAX_SPREAD = 24
+NEUTRAL_MIN_LUM = 40
+NEUTRAL_MAX_LUM = 240
 PALETTE_COLORS = 16
 CORE_ERODE_PX = 5
 
@@ -142,8 +145,18 @@ def remove_flat_background(image: Image.Image, tolerance: int) -> Image.Image:
 
     palette = _foreground_palette(pixels, background_mask, distance, tolerance)
     alpha_small = _projected_alpha(pixels, background, palette, background_mask)
-    alpha_small[alpha_small < 0.4] = 0.0
+    alpha_small[alpha_small < 0.45] = 0.0
     alpha_small[alpha_small >= 0.95] = 1.0
+
+    spread = pixels.max(axis=2) - pixels.min(axis=2)
+    luminance = pixels.mean(axis=2)
+    neutral_edge = (
+        (spread <= NEUTRAL_MAX_SPREAD)
+        & (luminance >= NEUTRAL_MIN_LUM)
+        & (luminance <= NEUTRAL_MAX_LUM)
+        & (alpha_small < 0.95)
+    )
+    alpha_small[neutral_edge] = 0.0
 
     alpha_image = Image.fromarray((alpha_small * 255).astype(np.uint8))
     alpha = (

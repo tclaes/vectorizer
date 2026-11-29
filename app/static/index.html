@@ -18,7 +18,8 @@
 
       <label for="size">Print size</label>
       <select id="size">
-        <option value="30x30" selected>30 × 30 cm</option>
+        <option value="source" selected>Same as source file</option>
+        <option value="30x30">30 × 30 cm</option>
         <option value="a4">A4 (21 × 29.7 cm)</option>
         <option value="a3">A3 (29.7 × 42 cm)</option>
         <option value="custom">Custom</option>
@@ -36,6 +37,12 @@
 
       <label for="vectorColors">Vector colors (2–256, higher = closer to PNG)</label>
       <input id="vectorColors" type="number" min="2" max="256" step="1" value="256">
+
+      <label for="colorMode">Print color mode</label>
+      <select id="colorMode">
+        <option value="cmyk" selected>CMYK (prints as PDF)</option>
+        <option value="rgb">RGB (no PDF)</option>
+      </select>
 
       <button id="submit" type="submit">Vectorize</button>
     </form>
@@ -58,6 +65,7 @@
       <p class="downloads">
         <a id="svgDownload" download="artwork.svg" href="#">Download SVG</a>
         <a id="pngDownload" download="artwork.png" href="#">Download PNG</a>
+        <a id="pdfDownload" download="artwork.pdf" href="#" hidden>Download CMYK PDF</a>
       </p>
     </section>
   </main>

@@ -26,6 +26,16 @@ def _resize_rgba(image: Image.Image, size: tuple[int, int]) -> Image.Image:
     return Image.fromarray(np.clip(output, 0, 255).astype(np.uint8))
 
 
+def fit_to_pixels(image: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """Return the artwork at the source pixel size without scaling it."""
+    if image.size == size:
+        return image.copy()
+    resized = _resize_rgba(image, size)
+    canvas = Image.new("RGBA", size, (0, 0, 0, 0))
+    canvas.paste(resized, (0, 0))
+    return canvas
+
+
 def fit_to_canvas(
     image: Image.Image,
     width_cm: float = DEFAULT_WIDTH_CM,

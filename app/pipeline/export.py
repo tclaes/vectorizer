@@ -29,6 +29,15 @@ def encode_png(image: Image.Image, dpi: int = DEFAULT_DPI) -> bytes:
     return buffer.getvalue()
 
 
+def encode_cmyk_pdf(image: Image.Image, dpi: int = DEFAULT_DPI) -> bytes:
+    """Encode a flattened DeviceCMYK PDF for print workflows."""
+    white = Image.new("RGBA", image.size, (255, 255, 255, 255))
+    flattened = Image.alpha_composite(white, image.convert("RGBA")).convert("RGB")
+    buffer = BytesIO()
+    flattened.convert("CMYK").save(buffer, format="PDF", resolution=dpi)
+    return buffer.getvalue()
+
+
 def _prepare_trace_image(image: Image.Image) -> Image.Image:
     """Remove background color from fully transparent pixels before quantization."""
     pixels = np.asarray(image).copy()

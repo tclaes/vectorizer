@@ -76,7 +76,7 @@ The system SHALL recover edge coverage by comparing each pixel against a palette
 #### Scenario: White letters on dark artwork have no gray outline
 
 - **WHEN** white lettering on a dark background is anti-aliased into gray edge pixels
-- **THEN** those pixels keep their original gray RGB but receive partial alpha instead of remaining opaque gray lines
+- **THEN** those pixels keep their original RGB but receive partial alpha, and semi-transparent neutral gray pixels are dropped so no thin gray line remains
 
 #### Scenario: Subject interior stays opaque
 
@@ -85,12 +85,17 @@ The system SHALL recover edge coverage by comparing each pixel against a palette
 
 ### Requirement: Print canvas fitting
 
-The system SHALL fit artwork into the selected print size at 300 DPI, preserving aspect ratio and centering the artwork with transparent padding.
+The system SHALL use the source pixel dimensions by default and SHALL embed 300 DPI metadata. When an explicit print size is selected, the system SHALL fit the artwork into that size at 300 DPI, preserving aspect ratio and centering it with transparent padding.
 
 #### Scenario: Default canvas
 
 - **WHEN** no print size is specified
-- **THEN** the canvas is 30×30 cm, equivalent to 3543×3543 pixels at 300 DPI
+- **THEN** the canvas keeps the source pixel dimensions and reports 300 DPI
+
+#### Scenario: Explicit print size
+
+- **WHEN** 30×30 cm is selected
+- **THEN** the canvas is 3543×3543 pixels at 300 DPI
 
 #### Scenario: Non-square source artwork
 
@@ -125,6 +130,25 @@ The system SHALL export an RGBA PNG with a transparent background and embedded 3
 
 - **WHEN** a pixel remains visible after background removal
 - **THEN** its PNG RGB values equal the source RGB values exactly
+
+### Requirement: CMYK print PDF
+
+The system SHALL generate a `DeviceCMYK` PDF by default, at the same pixel dimensions as the PNG, for print workflows that do not accept RGB. The PDF SHALL be flattened onto white because CMYK PDF images cannot carry alpha. Selecting RGB color mode SHALL skip the PDF.
+
+#### Scenario: CMYK PDF generated
+
+- **WHEN** vectorization runs with default options
+- **THEN** the response includes a PDF URL and the PDF uses the `DeviceCMYK` color space
+
+#### Scenario: Transparent artwork in PDF
+
+- **WHEN** the cutout contains transparent regions
+- **THEN** the PDF composites those regions onto white while the PNG keeps them transparent
+
+#### Scenario: RGB mode skips PDF
+
+- **WHEN** `color_mode=rgb` is submitted
+- **THEN** the response contains no PDF URL
 
 ### Requirement: Vector SVG export
 

@@ -8,9 +8,9 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from app.pipeline.canvas import fit_to_canvas
+from app.pipeline.canvas import fit_to_canvas, fit_to_pixels
 from app.pipeline.cutout import remove_flat_background
-from app.pipeline.export import encode_png, trace_to_svg
+from app.pipeline.export import encode_cmyk_pdf, encode_png, trace_to_svg
 from app.pipeline.validate import decode_upload
 
 
@@ -23,6 +23,16 @@ def test_default_canvas_is_thirty_cm_at_300_dpi(flat_art_png):
 
 def test_canvas_size_follows_cm_to_pixels_conversion(flat_art_png):
     assert fit_to_canvas(decode_upload(flat_art_png), 10, 10).size == (1181, 1181)
+
+
+def test_source_size_keeps_the_original_pixels():
+    image = Image.new("RGBA", (640, 480), (0, 0, 0, 0))
+    ImageDraw.Draw(image).rectangle((100, 100, 540, 380), fill=(220, 30, 30, 255))
+
+    result = fit_to_pixels(image, image.size)
+
+    assert result.size == (640, 480)
+    assert np.array_equal(np.asarray(result), np.asarray(image))
 
 
 def test_non_square_size_is_applied(flat_art_png):
@@ -59,6 +69,12 @@ def test_png_has_alpha_and_300_dpi_metadata(flat_art_png):
     assert image.mode == "RGBA"
     assert image.info["dpi"][0] == pytest.approx(300, abs=1)
     assert image.getpixel((0, 0))[3] == 0
+
+
+def test_pdf_is_cmyk(flat_art_png):
+    pdf = encode_cmyk_pdf(fit_to_canvas(decode_upload(flat_art_png), 5.08, 5.08))
+    assert pdf.startswith(b"%PDF")
+    assert b"/DeviceCMYK" in pdf
 
 
 def test_svg_contains_colored_paths_and_no_background(flat_art_png):
