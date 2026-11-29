@@ -54,6 +54,20 @@ The system SHALL convert all pixels matching the near-uniform background color i
 - **WHEN** an input already contains transparent regions
 - **THEN** those regions remain transparent in both outputs
 
+### Requirement: Clean cutout edges
+
+The system SHALL feather the alpha at the boundary between subject and background and SHALL remove the background contribution from partially transparent edge pixels so no opaque halo remains.
+
+#### Scenario: Anti-aliased edge has no halo
+
+- **WHEN** the source has anti-aliased pixels blending the subject into the background
+- **THEN** those pixels have partial alpha and no fully opaque pixel retains a near-background color from the blend
+
+#### Scenario: Subject interior stays opaque
+
+- **WHEN** a pixel is well inside the subject
+- **THEN** its alpha remains fully opaque
+
 ### Requirement: Print canvas fitting
 
 The system SHALL fit artwork into the selected print size at 300 DPI, preserving aspect ratio and centering the artwork with transparent padding.

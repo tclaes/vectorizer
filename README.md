@@ -36,12 +36,14 @@ Open <http://localhost:8000>.
 5. Click **Vectorize**, check both previews, then download the SVG and/or PNG.
 
 The cutout removes every pixel that matches the sampled background color within
-the tolerance, including white pockets enclosed inside the artwork. It is
-intended for flat art, logos and line art on a plain background; light subject
-colors close to the background can also be removed, so lower the tolerance if
-that happens. White elements are treated as background because DTF white is
-created by the RIP software, not by artwork pixels. It is not a photo background
-remover; that is planned for Phase 2.
+the tolerance, including white pockets enclosed inside the artwork. Edge pixels
+get a soft alpha ramp and their color is decontaminated from the background, so
+anti-aliased borders do not leave a gray or pale halo. It is intended for flat
+art, logos and line art on a plain background; light subject colors close to the
+background can also be removed, so lower the tolerance if that happens. White
+elements are treated as background because DTF white is created by the RIP
+software, not by artwork pixels. It is not a photo background remover; that is
+planned for Phase 2.
 
 ## Outputs
 

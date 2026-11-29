@@ -47,6 +47,10 @@
 
 - [x] 8.1 Remove every background-colored pixel instead of only border-connected ones; verify a fixture with a white pocket fully enclosed by the subject becomes transparent while the subject stays opaque
 
+## 9. Feather cutout edges
+
+- [x] 9.1 Replace the hard alpha cutoff with a soft ramp and color decontamination, computed at higher mask resolution with bilinear upsampling; verify no opaque near-background halo pixels remain on an anti-aliased fixture
+
 ## Workflow follow-up
 
 - Open a follow-up OpenSpec change for Phase 2: model-based photo cutout using a pinned commercially usable model, Docker packaging, and portrait test fixtures.

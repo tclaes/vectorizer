@@ -2,6 +2,7 @@
 
 from io import BytesIO
 
+import numpy as np
 from PIL import Image, ImageDraw
 
 from app.pipeline.cutout import remove_flat_background
@@ -31,6 +32,22 @@ def test_enclosed_background_pockets_are_removed():
     result = remove_flat_background(image, tolerance=32)
     assert result.getpixel((100, 100))[3] == 0
     assert result.getpixel((50, 100))[3] == 255
+
+
+def test_antialiased_edge_is_feathered_instead_of_leaving_a_halo():
+    supersampled = Image.new("RGB", (800, 800), (255, 255, 255))
+    ImageDraw.Draw(supersampled).ellipse((80, 80, 720, 720), fill=(180, 52, 43))
+    image = supersampled.resize((200, 200), Image.Resampling.LANCZOS)
+
+    result = remove_flat_background(image, tolerance=32)
+    alpha = np.asarray(result)[:, :, 3]
+    rgb = np.asarray(result)[:, :, :3].astype(np.float64)
+    distance = np.linalg.norm(rgb - 255, axis=2)
+    opaque_halo = (alpha == 255) & (distance > 32) & (distance < 160)
+
+    assert not opaque_halo.any()
+    assert ((alpha > 0) & (alpha < 255)).any()
+    assert alpha[100, 100] == 255
 
 
 def test_existing_transparency_is_preserved():
