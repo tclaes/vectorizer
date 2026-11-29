@@ -60,6 +60,11 @@
 
 - [x] 11.1 Resize premultiplied RGBA with bilinear filtering and unpremultiply afterwards; verify a fixture with transparent black background pixels produces no visible near-black edge pixels on the scaled canvas
 
+## 12. Clean gray letter edges and enforce the SVG palette
+
+- [x] 12.1 Estimate edge coverage from an eroded palette of subject colors instead of a distance ramp; verify white lettering on black has no mid-gray halo pixels
+- [x] 12.2 Snap traced SVG fills to the quantized palette; verify a source with many colors produces at most 16 distinct fills
+
 ## Workflow follow-up
 
 - Open a follow-up OpenSpec change for Phase 2: model-based photo cutout using a pinned commercially usable model, Docker packaging, and portrait test fixtures.

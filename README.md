@@ -37,10 +37,12 @@ Open <http://localhost:8000>.
 
 The cutout removes every pixel that matches the sampled background color within
 the tolerance, including white pockets enclosed inside the artwork. Edge pixels
-get a soft alpha ramp and their color is decontaminated from the background, so
-anti-aliased borders do not leave a gray or pale halo. Near-background pixels
-connected to the border and tiny neutral dark specks are also removed, so black
-background residue does not survive the cutout; larger deliberate dark shapes
+get a soft alpha ramp; coverage is estimated against the sampled subject colors
+and the background contribution is removed, so anti-aliased borders do not leave
+a gray or pale halo — including gray edge pixels around white letters on dark
+artwork. Near-background pixels connected to the border and tiny neutral dark
+specks are also removed, so black background residue does not survive the
+cutout; larger deliberate dark shapes
 are preserved. It is intended for flat art, logos and line art on a plain
 background; light subject colors close to the background can also be removed, so
 lower the tolerance if that happens. White elements are treated as background

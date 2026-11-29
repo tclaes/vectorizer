@@ -66,12 +66,17 @@ The system SHALL convert all pixels matching the near-uniform background color i
 
 ### Requirement: Clean cutout edges
 
-The system SHALL feather the alpha at the boundary between subject and background and SHALL remove the background contribution from partially transparent edge pixels so no opaque halo remains.
+The system SHALL recover edge coverage by comparing each pixel against a palette of sampled subject colors and the background, and SHALL remove the background contribution from partially transparent edge pixels so no opaque halo or gray line remains.
 
 #### Scenario: Anti-aliased edge has no halo
 
 - **WHEN** the source has anti-aliased pixels blending the subject into the background
 - **THEN** those pixels have partial alpha and no fully opaque pixel retains a near-background color from the blend
+
+#### Scenario: White letters on dark artwork have no gray outline
+
+- **WHEN** white lettering on a dark background is anti-aliased into gray edge pixels
+- **THEN** those pixels become semi-transparent white instead of opaque gray lines
 
 #### Scenario: Subject interior stays opaque
 

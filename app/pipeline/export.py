@@ -34,13 +34,26 @@ def _prepare_trace_image(image: Image.Image) -> Image.Image:
     return Image.fromarray(pixels)
 
 
-def _quantize(image: Image.Image, max_colors: int) -> Image.Image:
-    """Limit the RGB palette while preserving the cutout alpha channel."""
+def _quantize(image: Image.Image, max_colors: int) -> tuple[Image.Image, np.ndarray]:
+    """Limit the RGB palette while preserving alpha, and return that palette."""
     rgb = image.convert("RGB").quantize(
         colors=max_colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE
     )
-    red, green, blue = rgb.convert("RGB").split()
-    return Image.merge("RGBA", (red, green, blue, image.getchannel("A")))
+    reduced = rgb.convert("RGB")
+    palette = np.unique(np.asarray(reduced).reshape(-1, 3), axis=0).astype(np.float64)
+    red, green, blue = reduced.split()
+    return Image.merge("RGBA", (red, green, blue, image.getchannel("A"))), palette
+
+
+def _snap_fills(svg: str, palette: np.ndarray) -> str:
+    """Snap traced fill colors to the quantized palette so the SVG stays capped."""
+    def replace(match: re.Match[str]) -> str:
+        color = match.group(1)
+        rgb = np.array([int(color[i : i + 2], 16) for i in (1, 3, 5)], dtype=np.float64)
+        nearest = palette[np.argmin(((palette - rgb) ** 2).sum(axis=1))].astype(int)
+        return f'fill="#{nearest[0]:02X}{nearest[1]:02X}{nearest[2]:02X}"'
+
+    return _FILL_RE.sub(replace, svg)
 
 
 def _background_of(image: Image.Image) -> np.ndarray:
@@ -89,7 +102,7 @@ def trace_to_svg(
     background = _background_of(image)
     trace_image = _prepare_trace_image(image)
     trace_image.thumbnail((TRACE_SIDE_PX, TRACE_SIDE_PX), Image.Resampling.LANCZOS)
-    trace_image = _quantize(trace_image, max_colors)
+    trace_image, palette = _quantize(trace_image, max_colors)
 
     buffer = BytesIO()
     trace_image.save(buffer, format="PNG")
@@ -109,9 +122,11 @@ def trace_to_svg(
             path_precision=3,
         )
         svg, path_count = _filter_paths(svg, background)
+        svg = _snap_fills(svg, palette)
         if path_count <= max_paths:
             return svg, path_count
         filter_speckle *= 2
         precision = max(2, precision - 1)
 
-    return _limit_paths(svg, max_paths)
+    svg, path_count = _limit_paths(svg, max_paths)
+    return _snap_fills(svg, palette), path_count

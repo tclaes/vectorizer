@@ -1,16 +1,17 @@
 """Deterministic cutout for flat artwork on a near-uniform background."""
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 MASK_SIDE_PX = 2000
-FEATHER = 128
 RELAXED_MULTIPLIER = 2
 RELAXED_BONUS = 16
 RELAXED_CAP = 160
 DARK_MAX_CHANNEL = 48
 DARK_MAX_SPREAD = 24
 DARK_SPECKLE_MAX_PX = 256
+PALETTE_COLORS = 16
+CORE_ERODE_PX = 5
 
 
 def _background_color(rgb_small: Image.Image) -> np.ndarray:
@@ -73,6 +74,49 @@ def _small_dark_speckles(pixels: np.ndarray) -> np.ndarray:
     return result
 
 
+def _foreground_palette(
+    pixels: np.ndarray, background_mask: np.ndarray, distance: np.ndarray, tolerance: int
+) -> np.ndarray:
+    """Collect representative subject colors from eroded interior regions."""
+    subject = (~background_mask) & (distance > tolerance + 16)
+    eroded = Image.fromarray((subject * 255).astype(np.uint8)).filter(
+        ImageFilter.MinFilter(CORE_ERODE_PX)
+    )
+    core = np.asarray(eroded) > 127
+    if not core.any():
+        core = (~background_mask) & (distance > tolerance)
+    if not core.any():
+        return pixels[np.unravel_index(np.argmax(distance), distance.shape)].reshape(1, 3)
+
+    samples = pixels[core].astype(np.uint8)
+    strip = Image.fromarray(samples.reshape(1, -1, 3).copy())
+    quantized = strip.quantize(
+        colors=PALETTE_COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE
+    ).convert("RGB")
+    return np.unique(np.asarray(quantized).reshape(-1, 3), axis=0).astype(np.float64)
+
+
+def _projected_alpha(
+    pixels: np.ndarray, background: np.ndarray, palette: np.ndarray, background_mask: np.ndarray
+) -> np.ndarray:
+    """Recover coverage by projecting each pixel onto a known subject color."""
+    values = pixels - background
+    alpha = np.zeros(pixels.shape[:2], dtype=np.float64)
+    best = np.full(pixels.shape[:2], np.inf)
+    for foreground in palette:
+        direction = foreground - background
+        denominator = np.dot(direction, direction)
+        if denominator == 0:
+            continue
+        coverage = np.clip((values @ direction) / denominator, 0.0, 1.0)
+        residual = np.linalg.norm(values - coverage[:, :, None] * direction, axis=2)
+        improved = residual < best
+        alpha[improved] = coverage[improved]
+        best[improved] = residual[improved]
+    alpha[background_mask] = 0.0
+    return alpha
+
+
 def remove_flat_background(image: Image.Image, tolerance: int) -> Image.Image:
     """Return an RGBA copy with the background removed and clean, feathered edges."""
     if not 0 <= tolerance <= 128:
@@ -92,10 +136,8 @@ def remove_flat_background(image: Image.Image, tolerance: int) -> Image.Image:
     background_mask |= _border_connected(rgb_small, distance, relaxed_limit)
     background_mask |= _small_dark_speckles(pixels)
 
-    inner = float(tolerance)
-    outer = inner + FEATHER
-    alpha_small = np.clip((distance - inner) / (outer - inner), 0.0, 1.0)
-    alpha_small[background_mask] = 0.0
+    palette = _foreground_palette(pixels, background_mask, distance, tolerance)
+    alpha_small = _projected_alpha(pixels, background, palette, background_mask)
 
     alpha_image = Image.fromarray((alpha_small * 255).astype(np.uint8))
     alpha = (
