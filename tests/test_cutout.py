@@ -50,6 +50,22 @@ def test_antialiased_edge_is_feathered_instead_of_leaving_a_halo():
     assert alpha[100, 100] == 255
 
 
+def test_tiny_neutral_dark_speckles_are_removed_but_dark_artwork_is_kept():
+    image = Image.new("RGB", (200, 200), (255, 255, 255))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((20, 20, 180, 180), fill=(220, 30, 30))
+    draw.rectangle((40, 40, 44, 44), fill=(12, 12, 12))
+    draw.rectangle((60, 60, 64, 64), fill=(20, 18, 19))
+    draw.rectangle((100, 100, 170, 104), fill=(10, 10, 10))
+
+    result = remove_flat_background(image, tolerance=32)
+    alpha = np.asarray(result)[:, :, 3]
+
+    assert alpha[42, 42] == 0
+    assert alpha[62, 62] == 0
+    assert alpha[120, 102] == 255
+
+
 def test_existing_transparency_is_preserved():
     image = Image.new("RGBA", (100, 100), (255, 255, 255, 255))
     draw = ImageDraw.Draw(image)

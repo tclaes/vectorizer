@@ -1,12 +1,15 @@
 """Canvas fitting and artifact export tests."""
 
+import re
 import xml.etree.ElementTree as ET
 from io import BytesIO
 
+import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
 from app.pipeline.canvas import fit_to_canvas
+from app.pipeline.cutout import remove_flat_background
 from app.pipeline.export import encode_png, trace_to_svg
 from app.pipeline.validate import decode_upload
 
@@ -36,6 +39,20 @@ def test_nonsquare_artwork_is_centered_on_square_canvas():
     assert canvas.getpixel((300, 450))[3] == 0
 
 
+def test_canvas_resize_does_not_bleed_transparent_black_into_edges():
+    image = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
+    ImageDraw.Draw(image).ellipse((20, 20, 180, 180), fill=(180, 52, 43, 255))
+
+    canvas = fit_to_canvas(image, 5.08, 5.08)
+    pixels = np.asarray(canvas)
+    alpha = pixels[:, :, 3]
+    luminance = pixels[:, :, :3].mean(axis=2)
+    visible_dark = (alpha > 64) & (luminance < 60)
+
+    assert not visible_dark.any()
+    assert ((alpha > 0) & (alpha < 255)).any()
+
+
 def test_png_has_alpha_and_300_dpi_metadata(flat_art_png):
     png = encode_png(fit_to_canvas(decode_upload(flat_art_png), 5.08, 5.08))
     image = Image.open(BytesIO(png))
@@ -52,6 +69,29 @@ def test_svg_contains_colored_paths_and_no_background(flat_art_png):
     assert path_count == len(paths)
     assert any("#DC1E1E" in path.attrib.get("fill", "").upper() for path in paths)
     assert "<rect" not in svg
+
+
+def test_svg_uses_at_most_sixteen_colors():
+    image = Image.new("RGBA", (400, 400), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    palette = [(20 + i * 7, 40 + i * 5, 60 + i * 4, 255) for i in range(32)]
+    for index, color in enumerate(palette):
+        x = (index % 8) * 48
+        y = (index // 8) * 100
+        draw.ellipse((x, y, x + 40, y + 40), fill=color)
+    svg, _ = trace_to_svg(image, max_colors=16)
+    fills = set(re.findall(r'fill="(#[0-9a-fA-F]{6})"', svg))
+    assert 1 < len(fills) <= 16
+
+
+def test_background_colored_paths_are_not_traced():
+    image = Image.new("RGB", (200, 200), (0, 0, 0))
+    ImageDraw.Draw(image).ellipse((50, 50, 150, 150), fill=(220, 30, 30))
+    cutout = remove_flat_background(image, tolerance=32)
+    svg, _ = trace_to_svg(cutout)
+    fills = re.findall(r'fill="(#[0-9a-fA-F]{6})"', svg)
+    assert fills
+    assert not any(fill.lower() == "#000000" for fill in fills)
 
 
 def test_path_cap_is_enforced():

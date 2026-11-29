@@ -6,7 +6,7 @@ from PIL import Image
 
 from app.pipeline.canvas import DEFAULT_HEIGHT_CM, DEFAULT_WIDTH_CM, fit_to_canvas
 from app.pipeline.cutout import remove_flat_background
-from app.pipeline.export import encode_png, trace_to_svg
+from app.pipeline.export import DEFAULT_COLORS, encode_png, trace_to_svg
 
 
 @dataclass(frozen=True)
@@ -14,7 +14,7 @@ class ProcessOptions:
     tolerance: int = 32
     width_cm: float = DEFAULT_WIDTH_CM
     height_cm: float = DEFAULT_HEIGHT_CM
-    color_detail: int = 4
+    max_colors: int = DEFAULT_COLORS
     max_paths: int = 500
 
 
@@ -31,7 +31,7 @@ def process_image(image: Image.Image, options: ProcessOptions) -> ProcessResult:
     """Produce a transparent 300 DPI PNG and a layered color SVG."""
     cutout = remove_flat_background(image, options.tolerance)
     canvas = fit_to_canvas(cutout, options.width_cm, options.height_cm)
-    svg, path_count = trace_to_svg(cutout, options.color_detail, options.max_paths)
+    svg, path_count = trace_to_svg(cutout, options.max_colors, options.max_paths)
     return ProcessResult(
         png=encode_png(canvas),
         svg=svg,

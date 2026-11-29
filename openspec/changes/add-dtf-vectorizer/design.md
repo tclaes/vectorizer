@@ -23,11 +23,11 @@ See `proposal.md` for motivation. The project is a greenfield, single-user app t
 
 ## Decisions
 
-1. **Two independent output branches from one decoded image.** The raster branch keeps the original pixels and only changes background and canvas; the vector branch traces the cutout. Alternative: rasterize the SVG to make the PNG — rejected because tracing is lossy for full-color artwork and would degrade the print master.
+1. **Two independent output branches from one decoded image.** The raster branch keeps the original pixels and only changes background and canvas; the vector branch traces the cutout. Canvas scaling resizes premultiplied RGBA with bilinear filtering and unpremultiplies afterwards, so transparent black pixels cannot bleed into semi-transparent edges. Alternative: rasterize the SVG to make the PNG — rejected because tracing is lossy for full-color artwork and would degrade the print master.
 
-2. **Flat-art cutout by global color-distance threshold against the border color.** The background color is sampled from the image border, and every pixel within the tolerance becomes transparent — including pockets enclosed by the artwork. Alternative: flood fill from the border only — rejected because it leaves white gaps inside and between shapes opaque. Edges use a soft alpha ramp above the tolerance band plus color decontamination, so anti-aliased pixels do not become an opaque pale halo; the mask is computed at up to 2000 px and upsampled bilinearly to keep edges smooth. rembg for v1 is also rejected because it needs a model download, is slower, and introduces model-license questions; it is deferred to Phase 2.
+2. **Flat-art cutout by global color-distance threshold against the border color.** The background color is sampled from the image border, and every pixel within the tolerance becomes transparent — including pockets enclosed by the artwork. A relaxed threshold is additionally flood-filled from the border to catch dark background residue; tiny neutral dark specks are removed globally while larger deliberate dark shapes are preserved. Alternative: flood fill from the border only — rejected because it leaves white gaps inside and between shapes opaque. Edges use a soft alpha ramp above the tolerance band plus color decontamination, so anti-aliased pixels do not become an opaque pale halo; the mask is computed at up to 2000 px and upsampled bilinearly to keep edges smooth. rembg for v1 is also rejected because it needs a model download, is slower, and introduces model-license questions; it is deferred to Phase 2.
 
-3. **Color tracing with stacked layers and a path cap.** The tracer runs in color mode with hierarchical stacking, and exposes color precision, speckle filtering, and corner threshold. A hard cap on generated paths keeps the SVG editable. Alternative: binary-only tracing (Potrace style) — rejected because it cannot preserve full color.
+3. **Color tracing with stacked layers, a color cap, and a path cap.** The cutout is quantized to at most 16 colors by default, fully transparent pixels are given a neutral RGB before tracing, and paths filled with the removed background color are discarded. The tracer runs in color mode with hierarchical stacking and simplifies until the path cap is met. Alternative: binary-only tracing (Potrace style) — rejected because it cannot preserve full color; unlimited colors — rejected because the SVG becomes hard to edit and screen-print.
 
 4. **Synchronous endpoint with per-request output directory.** `POST /api/vectorize` writes artifacts to a UUID-named temporary directory and returns URLs under `/outputs/{id}/{filename}`. Alternative: inline base64 in the JSON response — rejected because a 3543×3543 PNG would make responses large and hard to cache.
 
@@ -39,7 +39,7 @@ See `proposal.md` for motivation. The project is a greenfield, single-user app t
 
 ## Risks / Trade-offs
 
-- **Full-color SVG size explosion** → cap the path count and expose a simplification control; document that the PNG is the print master.
+- **Full-color SVG size explosion** → cap the palette at 16 colors and the path count at 500 by default, expose both controls, and document that the PNG is the print master.
 - **Cutout can remove parts of the subject that match the background color** → expose a tolerance control and show a preview before download; document that white elements are treated as background for DTF.
 - **Python version mismatch on the Mac** → require 3.13 explicitly in README and CI; the 3.14 interpreter present locally is not supported by the Phase 2 model library.
 - **Some RIP software ignores DPI metadata** → pixel dimensions encode the print size, and README explains the 300 DPI convention.

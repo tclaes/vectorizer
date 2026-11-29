@@ -16,7 +16,7 @@
 
 - [x] 3.1 Implement 300 DPI canvas fitting with a 30×30 cm default, aspect ratio preservation, and transparent padding; verify tests confirm 30×30 cm produces 3543×3543 pixels and non-square input is centered
 - [x] 3.2 Implement print PNG export with alpha and 300 DPI metadata; verify tests confirm `dpi == (300, 300)` and zero-alpha background pixels
-- [x] 3.3 Implement color SVG export with configurable precision and a path cap; verify tests confirm valid SVG, colored paths, transparent background, and path count within the cap
+- [x] 3.3 Implement color SVG export with a configurable color cap (default 16), a path cap, and exclusion of background-colored paths; verify tests confirm valid SVG, colored paths, transparent background, palette limit, and path count within the cap
 - [x] 3.4 Document output formats, the 300 DPI convention, and the SVG path cap in `README.md`; verify the documented examples reproduce the same artifacts
 
 ## 4. API
@@ -29,7 +29,7 @@
 
 ## 5. UI
 
-- [x] 5.1 Build the single page with file picker, drag and drop, 30×30 cm default size preset, tolerance and color detail controls; verify a manual browser check shows correct defaults and the selected file name
+- [x] 5.1 Build the single page with file picker, drag and drop, 30×30 cm default size preset, tolerance and vector color controls; verify a manual browser check shows correct defaults and the selected file name
 - [x] 5.2 Wire the page to the API and render previews, downloads, and errors; verify a browser run downloads `.svg` and `.png` files and shows an error on failure
 - [x] 5.3 Verify local-only behavior; confirm the browser network panel shows requests only to localhost during load and processing
 - [x] 5.4 Document UI usage in `README.md`; verify a first-time user can follow the steps without extra explanation
@@ -50,6 +50,15 @@
 ## 9. Feather cutout edges
 
 - [x] 9.1 Replace the hard alpha cutoff with a soft ramp and color decontamination, computed at higher mask resolution with bilinear upsampling; verify no opaque near-background halo pixels remain on an anti-aliased fixture
+
+## 10. Remove dark background residue and cap SVG colors
+
+- [x] 10.1 Remove relaxed-threshold pixels connected to the border and tiny neutral dark specks while preserving larger deliberate dark artwork; verify a fixture removes small black specks but keeps a dark line
+- [x] 10.2 Quantize the tracing input to at most 16 colors by default, neutralize fully transparent RGB, and discard background-colored paths; verify fixtures assert the palette limit and absence of black background paths
+
+## 11. Prevent dark fringes during canvas scaling
+
+- [x] 11.1 Resize premultiplied RGBA with bilinear filtering and unpremultiply afterwards; verify a fixture with transparent black background pixels produces no visible near-black edge pixels on the scaled canvas
 
 ## Workflow follow-up
 

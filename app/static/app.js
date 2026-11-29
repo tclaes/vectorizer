@@ -6,7 +6,7 @@ const customFields = document.getElementById("custom");
 const widthInput = document.getElementById("width");
 const heightInput = document.getElementById("height");
 const tolerance = document.getElementById("tolerance");
-const colorDetail = document.getElementById("colorDetail");
+const vectorColors = document.getElementById("vectorColors");
 const submitButton = document.getElementById("submit");
 const errorBox = document.getElementById("error");
 const results = document.getElementById("results");
@@ -56,10 +56,6 @@ sizeSelect.addEventListener("change", () => {
 tolerance.addEventListener("input", () => {
   document.getElementById("toleranceValue").value = tolerance.value;
 });
-colorDetail.addEventListener("input", () => {
-  document.getElementById("colorValue").value = colorDetail.value;
-});
-
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   errorBox.hidden = true;
@@ -76,7 +72,7 @@ form.addEventListener("submit", async (e) => {
   body.append("width_cm", widthCm);
   body.append("height_cm", heightCm);
   body.append("tolerance", tolerance.value);
-  body.append("color_detail", colorDetail.value);
+  body.append("max_colors", vectorColors.value);
 
   submitButton.disabled = true;
   submitButton.textContent = "Working…";

@@ -46,14 +46,14 @@ def _validate_options(
     width_cm: float,
     height_cm: float,
     tolerance: int,
-    color_detail: int,
+    max_colors: int,
     max_paths: int,
 ) -> None:
     limits = (
         ("width_cm", width_cm, 1, 100),
         ("height_cm", height_cm, 1, 100),
         ("tolerance", tolerance, 0, 128),
-        ("color_detail", color_detail, 2, 8),
+        ("max_colors", max_colors, 2, 64),
         ("max_paths", max_paths, 1, 2000),
     )
     for name, value, minimum, maximum in limits:
@@ -74,10 +74,10 @@ async def vectorize(
     width_cm: float = Form(30.0),
     height_cm: float = Form(30.0),
     tolerance: int = Form(32),
-    color_detail: int = Form(4),
+    max_colors: int = Form(16),
     max_paths: int = Form(500),
 ) -> VectorizeResponse:
-    _validate_options(width_cm, height_cm, tolerance, color_detail, max_paths)
+    _validate_options(width_cm, height_cm, tolerance, max_colors, max_paths)
     data = await file.read()
     try:
         image = decode_upload(data)
@@ -88,7 +88,7 @@ async def vectorize(
         tolerance=tolerance,
         width_cm=width_cm,
         height_cm=height_cm,
-        color_detail=color_detail,
+        max_colors=max_colors,
         max_paths=max_paths,
     )
     result = process_image(image, options)

@@ -1,5 +1,6 @@
 """Fit cutout artwork onto a print canvas at 300 DPI."""
 
+import numpy as np
 from PIL import Image
 
 DEFAULT_DPI = 300
@@ -7,6 +8,22 @@ DEFAULT_WIDTH_CM = 30.0
 DEFAULT_HEIGHT_CM = 30.0
 MAX_CANVAS_CM = 100.0
 CM_PER_INCH = 2.54
+
+
+def _resize_rgba(image: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """Resize with premultiplied alpha so transparent black cannot bleed into edges."""
+    pixels = np.asarray(image).astype(np.float64)
+    premultiplied = pixels.copy()
+    premultiplied[:, :, :3] *= pixels[:, :, 3:4] / 255
+    resized = Image.fromarray(np.clip(np.rint(premultiplied), 0, 255).astype(np.uint8)).resize(
+        size, Image.Resampling.BILINEAR
+    )
+    output = np.asarray(resized).astype(np.float64)
+    alpha = output[:, :, 3:4]
+    output[:, :, :3] = np.where(
+        alpha > 0, output[:, :, :3] * 255 / np.maximum(alpha, 1), 0
+    )
+    return Image.fromarray(np.clip(output, 0, 255).astype(np.uint8))
 
 
 def fit_to_canvas(
@@ -23,7 +40,7 @@ def fit_to_canvas(
 
     scale = min(target_width / image.width, target_height / image.height)
     scaled_size = (max(1, round(image.width * scale)), max(1, round(image.height * scale)))
-    resized = image.resize(scaled_size, Image.Resampling.LANCZOS)
+    resized = _resize_rgba(image, scaled_size)
 
     canvas = Image.new("RGBA", (target_width, target_height), (0, 0, 0, 0))
     left = (target_width - scaled_size[0]) // 2

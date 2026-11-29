@@ -32,7 +32,7 @@ The system SHALL accept PNG and JPEG uploads up to 20 MB with at most 4000 pixel
 
 ### Requirement: Flat-art background cutout
 
-The system SHALL convert all pixels matching the near-uniform background color into transparency, including pockets enclosed by the artwork, while preserving the subject, using a configurable tolerance.
+The system SHALL convert all pixels matching the near-uniform background color into transparency, including pockets enclosed by the artwork, while preserving the subject, using a configurable tolerance. The system SHALL also remove near-background pixels connected to the image border and tiny neutral dark specks that remain as background residue, without removing larger deliberate dark artwork.
 
 #### Scenario: White background removed
 
@@ -48,6 +48,16 @@ The system SHALL convert all pixels matching the near-uniform background color i
 
 - **WHEN** the artwork encloses a pocket of the background color that does not touch the image border
 - **THEN** that pocket becomes transparent
+
+#### Scenario: Border-connected dark residue removed
+
+- **WHEN** pixels close to the sampled background color remain connected to the image border
+- **THEN** those pixels become transparent
+
+#### Scenario: Tiny dark residue removed
+
+- **WHEN** a small neutral dark speck is left behind inside the artwork
+- **THEN** that speck becomes transparent while a larger deliberate dark shape stays opaque
 
 #### Scenario: Existing transparency preserved
 
@@ -82,6 +92,11 @@ The system SHALL fit artwork into the selected print size at 300 DPI, preserving
 - **WHEN** wide or tall artwork is processed with a square canvas
 - **THEN** it is scaled to fit, centered, and surrounded by transparent padding
 
+#### Scenario: Transparent edges have no dark fringe
+
+- **WHEN** cutout artwork with transparent black background pixels is scaled to the print canvas
+- **THEN** no visible near-black pixels are introduced along the edges
+
 #### Scenario: Custom print size
 
 - **WHEN** a custom size in centimeters is specified
@@ -103,7 +118,7 @@ The system SHALL export an RGBA PNG with a transparent background and embedded 3
 
 ### Requirement: Vector SVG export
 
-The system SHALL export a layered SVG whose colored paths approximate the cutout artwork and whose path count respects a configurable cap.
+The system SHALL export a layered SVG whose colored paths approximate the cutout artwork, use at most a configurable number of colors (16 by default), exclude paths filled with the removed background color, and respect a configurable path cap.
 
 #### Scenario: Valid SVG produced
 
@@ -114,6 +129,16 @@ The system SHALL export a layered SVG whose colored paths approximate the cutout
 
 - **WHEN** the source artwork contains multiple distinct colors
 - **THEN** the SVG contains paths filled with those colors
+
+#### Scenario: Color palette capped
+
+- **WHEN** vector export runs with the default settings
+- **THEN** the SVG uses no more than 16 distinct fill colors
+
+#### Scenario: Background-colored paths excluded
+
+- **WHEN** tracing would produce a path filled with the removed background color
+- **THEN** that path is omitted from the SVG
 
 #### Scenario: Path cap enforced
 
