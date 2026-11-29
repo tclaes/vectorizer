@@ -7,7 +7,7 @@ const widthInput = document.getElementById("width");
 const heightInput = document.getElementById("height");
 const tolerance = document.getElementById("tolerance");
 const vectorColors = document.getElementById("vectorColors");
-const colorMode = document.getElementById("colorMode");
+const includeCmyk = document.getElementById("includeCmyk");
 const submitButton = document.getElementById("submit");
 const errorBox = document.getElementById("error");
 const results = document.getElementById("results");
@@ -77,7 +77,7 @@ form.addEventListener("submit", async (e) => {
   body.append("tolerance", tolerance.value);
   body.append("max_colors", vectorColors.value);
   body.append("use_source_size", sizeSelect.value === "source" ? "true" : "false");
-  body.append("color_mode", colorMode.value);
+  body.append("include_cmyk", includeCmyk.checked ? "true" : "false");
 
   submitButton.disabled = true;
   submitButton.textContent = "Working…";

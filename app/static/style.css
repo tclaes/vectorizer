@@ -41,6 +41,12 @@ label {
   margin-top: 0.7rem;
 }
 
+label.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 input[type="range"] {
   width: 100%;
 }

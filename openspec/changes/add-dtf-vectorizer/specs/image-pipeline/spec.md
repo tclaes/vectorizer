@@ -8,7 +8,7 @@ Transforms uploaded artwork into the two artifacts needed for DTF printing: a fa
 
 ### Requirement: Input artwork validation
 
-The system SHALL accept PNG and JPEG uploads up to 20 MB with at most 4000 pixels on either side, and SHALL reject other inputs with an actionable message.
+The system SHALL accept PNG and JPEG uploads up to 20 MB with at most 8000 pixels on either side, and SHALL reject other inputs with an actionable message.
 
 #### Scenario: Supported image accepted
 
@@ -27,7 +27,7 @@ The system SHALL accept PNG and JPEG uploads up to 20 MB with at most 4000 pixel
 
 #### Scenario: Oversized dimensions rejected
 
-- **WHEN** an image wider or taller than 4000 pixels is submitted
+- **WHEN** an image wider or taller than 8000 pixels is submitted
 - **THEN** the system reports an error stating the dimension limit
 
 ### Requirement: Flat-art background cutout
@@ -46,8 +46,13 @@ The system SHALL convert all pixels matching the near-uniform background color i
 
 #### Scenario: Enclosed background removed
 
-- **WHEN** the artwork encloses a pocket of the background color that does not touch the image border
+- **WHEN** flat artwork encloses a pocket of the background color that does not touch the image border
 - **THEN** that pocket becomes transparent
+
+#### Scenario: White inside a drawing is preserved
+
+- **WHEN** textured artwork such as a scanned drawing contains white regions inside the colored subject
+- **THEN** those enclosed white regions remain opaque because they are part of the design
 
 #### Scenario: Border-connected dark residue removed
 
@@ -61,22 +66,22 @@ The system SHALL convert all pixels matching the near-uniform background color i
 
 ### Requirement: Clean cutout edges
 
-The system SHALL recover edge coverage by comparing each pixel against a palette of sampled subject colors and the background, so anti-aliased pixels receive partial alpha instead of opaque gray lines. For semi-transparent pixels, the system SHALL remove the sampled background contribution from the RGB channels by using the nearest original subject color. Solid subject pixels SHALL keep their exact source RGB values.
+The system SHALL snap anti-aliased edge pixels to the nearest solid artwork color, removing the sampled background contribution while keeping every visible pixel fully opaque. The system SHALL NOT make artwork pixels semi-transparent. Solid subject pixels, including interior gradients, SHALL keep their exact source RGB values.
 
 #### Scenario: Anti-aliased edge has no halo
 
 - **WHEN** the source has anti-aliased pixels blending the subject into the background
-- **THEN** those pixels have partial alpha and use the nearest original subject color instead of the background-blended RGB
+- **THEN** those pixels use the nearest solid artwork color instead of the background-blended RGB and remain fully opaque
 
 #### Scenario: White letters on dark artwork have no gray outline
 
 - **WHEN** white lettering on a dark background is anti-aliased into gray edge pixels
-- **THEN** those pixels become semi-transparent white rather than opaque gray or transparent gaps
+- **THEN** those pixels become solid white rather than opaque gray, transparent gaps, or semi-transparent white
 
 #### Scenario: Subject interior stays opaque
 
-- **WHEN** a pixel is well inside the subject
-- **THEN** its alpha remains fully opaque
+- **WHEN** a pixel is well inside the subject, including one belonging to a color gradient
+- **THEN** its alpha remains fully opaque and its exact source RGB is preserved
 
 ### Requirement: Print canvas fitting
 
@@ -128,7 +133,7 @@ The system SHALL export an RGBA PNG with a transparent background and embedded 3
 
 ### Requirement: CMYK print PDF
 
-The system SHALL generate a `DeviceCMYK` PDF by default, at the same pixel dimensions as the PNG, for print workflows that do not accept RGB. The PDF SHALL be flattened onto white because CMYK PDF images cannot carry alpha. Selecting RGB color mode SHALL skip the PDF.
+The system SHALL generate a `DeviceCMYK` PDF only when `include_cmyk` is true (the default), at the same pixel dimensions as the PNG, for print workflows that do not accept RGB. The PDF SHALL be flattened onto white because CMYK PDF images cannot carry alpha. The transparent RGB PNG and the SVG SHALL always be produced, regardless of that setting.
 
 #### Scenario: CMYK PDF generated
 
@@ -140,10 +145,10 @@ The system SHALL generate a `DeviceCMYK` PDF by default, at the same pixel dimen
 - **WHEN** the cutout contains transparent regions
 - **THEN** the PDF composites those regions onto white while the PNG keeps them transparent
 
-#### Scenario: RGB mode skips PDF
+#### Scenario: CMYK PDF skipped
 
-- **WHEN** `color_mode=rgb` is submitted
-- **THEN** the response contains no PDF URL
+- **WHEN** `include_cmyk=false` is submitted
+- **THEN** the response contains no PDF URL, but still contains the PNG and SVG URLs
 
 ### Requirement: Vector SVG export
 
@@ -183,3 +188,8 @@ The system SHALL export a layered SVG whose colored paths follow the cutout artw
 
 - **WHEN** the SVG is rendered
 - **THEN** the background is transparent rather than filled white
+
+#### Scenario: SVG silhouette matches the cutout
+
+- **WHEN** the SVG is rendered at the cutout's pixel dimensions
+- **THEN** no paths form a halo outside the cutout silhouette and at most a negligible sliver of edge pixels is inset

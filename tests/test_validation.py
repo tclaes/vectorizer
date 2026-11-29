@@ -36,7 +36,7 @@ def test_rejects_files_over_limit():
 
 def test_rejects_images_over_dimension_limit():
     buffer = BytesIO()
-    Image.new("RGB", (4001, 10), "white").save(buffer, format="PNG")
+    Image.new("RGB", (8001, 10), "white").save(buffer, format="PNG")
     with pytest.raises(InvalidUploadError) as exc:
         decode_upload(buffer.getvalue())
-    assert "4000" in exc.value.message
+    assert "8000" in exc.value.message

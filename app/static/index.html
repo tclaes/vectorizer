@@ -38,11 +38,10 @@
       <label for="vectorColors">Vector colors (2–256, higher = closer to PNG)</label>
       <input id="vectorColors" type="number" min="2" max="256" step="1" value="256">
 
-      <label for="colorMode">Print color mode</label>
-      <select id="colorMode">
-        <option value="cmyk" selected>CMYK (prints as PDF)</option>
-        <option value="rgb">RGB (no PDF)</option>
-      </select>
+      <label class="checkbox" for="includeCmyk">
+        <input id="includeCmyk" type="checkbox" checked>
+        Also create a CMYK PDF
+      </label>
 
       <button id="submit" type="submit">Vectorize</button>
     </form>

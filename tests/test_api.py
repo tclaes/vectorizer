@@ -1,8 +1,10 @@
 """HTTP contract tests."""
 
+from io import BytesIO
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from app import main
 from app.store import ArtifactStore
@@ -49,17 +51,28 @@ def test_default_output_uses_source_size_and_cmyk_pdf(tmp_path, monkeypatch, fla
         assert b"/DeviceCMYK" in pdf.content
 
 
-def test_rgb_mode_skips_the_pdf(tmp_path, monkeypatch, flat_art_png):
+def test_without_cmyk_checkbox_skips_the_pdf(tmp_path, monkeypatch, flat_art_png):
     monkeypatch.setattr(main, "store", ArtifactStore(tmp_path, 3600))
     with TestClient(main.app) as client:
         response = client.post(
             "/api/vectorize",
             files={"file": ("art.png", flat_art_png, "image/png")},
-            data={"color_mode": "rgb", "use_source_size": "false"},
+            data={"include_cmyk": "false", "use_source_size": "false"},
         )
     assert response.status_code == 200
     assert response.json()["pdf_url"] is None
     assert response.json()["width_px"] == 3543
+
+    png = client.get(response.json()["png_url"])
+    assert png.status_code == 200
+    assert Image.open(BytesIO(png.content)).mode == "RGBA"
+
+
+def test_health_endpoint_returns_ok():
+    with TestClient(main.app) as client:
+        response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
 
 
 def test_missing_file_names_field(tmp_path, monkeypatch):
@@ -82,16 +95,16 @@ def test_invalid_option_names_field(tmp_path, monkeypatch, flat_art_png):
     assert "tolerance" in response.json()["detail"]
 
 
-def test_invalid_color_mode_names_field(tmp_path, monkeypatch, flat_art_png):
+def test_invalid_include_cmyk_names_field(tmp_path, monkeypatch, flat_art_png):
     monkeypatch.setattr(main, "store", ArtifactStore(tmp_path, 3600))
     with TestClient(main.app) as client:
         response = client.post(
             "/api/vectorize",
             files={"file": ("art.png", flat_art_png, "image/png")},
-            data={"color_mode": "lab"},
+            data={"include_cmyk": "maybe"},
         )
     assert response.status_code == 422
-    assert "color_mode" in response.json()["detail"]
+    assert "include_cmyk" in str(response.json()["detail"])
 
 
 def test_unknown_artifact_returns_404(tmp_path, monkeypatch):

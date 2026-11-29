@@ -139,6 +139,34 @@ def test_background_colored_paths_are_not_traced():
     assert not any(fill.lower() == "#000000" for fill in fills)
 
 
+def test_svg_silhouette_matches_the_cutout_without_a_halo():
+    cairosvg = pytest.importorskip("cairosvg")
+    image = Image.new("RGB", (200, 200), (0, 0, 0))
+    ImageDraw.Draw(image).ellipse((30, 30, 170, 170), fill=(220, 30, 30))
+    cutout = remove_flat_background(image, tolerance=32)
+
+    svg, _ = trace_to_svg(cutout)
+    raster = cairosvg.svg2png(bytestring=svg.encode(), output_width=200, output_height=200)
+    traced = np.asarray(Image.open(BytesIO(raster)).convert("RGBA"))
+    expected = np.asarray(cutout)
+
+    halo = (traced[:, :, 3] > 10) & (expected[:, :, 3] < 10)
+    missing = (expected[:, :, 3] > 10) & (traced[:, :, 3] < 10)
+    visible = expected[:, :, 3] > 10
+    assert halo.sum() < 0.005 * visible.sum()
+    assert missing.sum() < 0.03 * visible.sum()
+
+
+def test_textured_artwork_traces_within_the_path_cap():
+    rng = np.random.default_rng(7)
+    image = Image.fromarray(rng.integers(0, 256, (300, 300, 3), dtype=np.uint8)).convert("RGBA")
+
+    svg, path_count = trace_to_svg(image, max_colors=32)
+
+    assert path_count <= 10000
+    assert ET.fromstring(svg) is not None
+
+
 def test_path_cap_is_enforced():
     image = Image.new("RGBA", (200, 200), (255, 255, 255, 255))
     draw = ImageDraw.Draw(image)

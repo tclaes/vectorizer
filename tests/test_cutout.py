@@ -34,37 +34,32 @@ def test_enclosed_background_pockets_are_removed():
     assert result.getpixel((50, 100))[3] == 255
 
 
-def test_antialiased_edge_is_feathered_instead_of_leaving_a_halo():
+def test_anti_aliased_edges_are_never_made_semi_transparent():
     supersampled = Image.new("RGB", (800, 800), (255, 255, 255))
     ImageDraw.Draw(supersampled).ellipse((80, 80, 720, 720), fill=(180, 52, 43))
     image = supersampled.resize((200, 200), Image.Resampling.LANCZOS)
 
     result = remove_flat_background(image, tolerance=32)
     alpha = np.asarray(result)[:, :, 3]
-    rgb = np.asarray(result)[:, :, :3].astype(np.float64)
-    distance = np.linalg.norm(rgb - 255, axis=2)
-    opaque_halo = (alpha == 255) & (distance > 32) & (distance < 160)
 
-    assert not opaque_halo.any()
-    assert ((alpha > 0) & (alpha < 255)).any()
+    assert not ((alpha > 0) & (alpha < 255)).any()
+    assert alpha[0, 0] == 0
     assert alpha[100, 100] == 255
 
 
-def test_gray_anti_alias_edges_are_reconstructed_without_a_line():
+def test_gray_anti_aliased_edge_is_unblended_to_white():
     image = Image.new("RGB", (200, 200), (0, 0, 0))
     draw = ImageDraw.Draw(image)
     draw.rectangle((40, 40, 160, 160), fill=(255, 255, 255))
     draw.rectangle((38, 38, 162, 162), outline=(128, 128, 128), width=2)
 
     result = remove_flat_background(image, tolerance=32)
-    rgb = np.asarray(result)[:, :, :3].astype(np.float64)
+    result_rgb = np.asarray(result)[:, :, :3]
     alpha = np.asarray(result)[:, :, 3]
-    edge = (alpha > 0) & (alpha < 255)
 
-    assert edge.any()
-    assert np.all(rgb[edge] >= 250)
-    assert not ((alpha > 0) & (rgb.mean(axis=2) < 200)).any()
-    assert alpha[100, 100] == 255
+    assert alpha[38, 100] == 255
+    assert np.all(result_rgb[38, 98:102] == 255)
+    assert not ((alpha > 0) & (alpha < 255)).any()
 
 
 def test_solid_artwork_colors_are_never_changed():
@@ -76,10 +71,43 @@ def test_solid_artwork_colors_are_never_changed():
 
     source_rgb = np.asarray(source)
     result_rgb = np.asarray(result)[:, :, :3]
-    solid = np.asarray(result)[:, :, 3] == 255
-    assert solid.any()
-    assert np.array_equal(result_rgb[solid], source_rgb[solid])
-    assert not np.array_equal(result_rgb, source_rgb)
+    alpha = np.asarray(result)[:, :, 3]
+    interior = np.zeros(alpha.shape, dtype=bool)
+    interior[95:105, 95:105] = True
+
+    assert np.all(alpha[interior] == 255)
+    assert np.array_equal(result_rgb[interior], source_rgb[interior])
+    assert (alpha == 0).any()
+
+
+def test_enclosed_white_is_kept_in_textured_drawing():
+    rng = np.random.default_rng(11)
+    image = Image.new("RGB", (340, 340), (255, 255, 255))
+    textured = Image.fromarray(rng.integers(30, 240, (260, 260, 3), dtype=np.uint8))
+    image.paste(textured, (40, 40))
+    ImageDraw.Draw(image).ellipse((140, 140, 200, 200), fill=(255, 255, 255))
+
+    result = remove_flat_background(image, tolerance=32)
+    alpha = np.asarray(result)[:, :, 3]
+
+    assert alpha[0, 0] == 0
+    assert alpha[170, 170] == 255
+
+
+def test_dark_gradient_on_black_stays_opaque():
+    """Artwork gradients must not be mistaken for anti-aliasing against black."""
+    image = Image.new("RGB", (100, 100), (0, 0, 0))
+    for x in range(20, 80):
+        value = 60 + x
+        for y in range(20, 80):
+            image.putpixel((x, y), (value, 30, 30))
+
+    result = remove_flat_background(image, tolerance=32)
+    alpha = np.asarray(result)[:, :, 3]
+    inner = alpha[30:70, 30:70]
+
+    assert np.all(inner == 255)
+    assert np.array_equal(np.asarray(result)[30:70, 30:70, :3], np.asarray(image)[30:70, 30:70])
 
 
 def test_only_the_background_color_is_removed_from_small_details():

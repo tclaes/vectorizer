@@ -50,7 +50,6 @@ def _validate_options(
     tolerance: int,
     max_colors: int,
     max_paths: int,
-    color_mode: str,
 ) -> None:
     limits = (
         ("width_cm", width_cm, 1, 100),
@@ -64,13 +63,15 @@ def _validate_options(
             raise HTTPException(
                 status_code=422, detail=f"{name} must be between {minimum} and {maximum}"
             )
-    if color_mode not in {"rgb", "cmyk"}:
-        raise HTTPException(status_code=422, detail="color_mode must be 'rgb' or 'cmyk'")
-
 
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
 
 
 @app.post("/api/vectorize", response_model=VectorizeResponse)
@@ -82,9 +83,9 @@ async def vectorize(
     max_colors: int = Form(256),
     max_paths: int = Form(10000),
     use_source_size: bool = Form(True),
-    color_mode: str = Form("cmyk"),
+    include_cmyk: bool = Form(True),
 ) -> VectorizeResponse:
-    _validate_options(width_cm, height_cm, tolerance, max_colors, max_paths, color_mode)
+    _validate_options(width_cm, height_cm, tolerance, max_colors, max_paths)
     data = await file.read()
     try:
         image = decode_upload(data)
@@ -98,7 +99,7 @@ async def vectorize(
         max_colors=max_colors,
         max_paths=max_paths,
         use_source_size=use_source_size,
-        color_mode=color_mode,
+        include_cmyk=include_cmyk,
     )
     result = process_image(image, options)
     job_id = store.create_job()

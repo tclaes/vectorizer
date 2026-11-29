@@ -28,7 +28,7 @@ class ProcessOptions:
     max_colors: int = DEFAULT_COLORS
     max_paths: int = DEFAULT_MAX_PATHS
     use_source_size: bool = True
-    color_mode: str = "cmyk"
+    include_cmyk: bool = True
 
 
 @dataclass(frozen=True)
@@ -42,10 +42,7 @@ class ProcessResult:
 
 
 def process_image(image: Image.Image, options: ProcessOptions) -> ProcessResult:
-    """Produce a transparent PNG, a layered SVG, and an optional CMYK PDF."""
-    if options.color_mode not in {"rgb", "cmyk"}:
-        raise ValueError("color_mode must be 'rgb' or 'cmyk'")
-
+    """Produce a transparent RGB PNG, a layered SVG, and an optional CMYK PDF."""
     cutout = remove_flat_background(image, options.tolerance)
     canvas = (
         fit_to_pixels(cutout, image.size)
@@ -56,7 +53,7 @@ def process_image(image: Image.Image, options: ProcessOptions) -> ProcessResult:
     return ProcessResult(
         png=encode_png(canvas),
         svg=svg,
-        pdf=encode_cmyk_pdf(canvas) if options.color_mode == "cmyk" else b"",
+        pdf=encode_cmyk_pdf(canvas) if options.include_cmyk else b"",
         width_px=canvas.width,
         height_px=canvas.height,
         path_count=path_count,

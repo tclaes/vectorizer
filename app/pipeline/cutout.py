@@ -1,4 +1,4 @@
-"""Deterministic cutout for flat artwork on a near-uniform background."""
+"""Deterministic background removal for flat artwork on a near-uniform background."""
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -7,11 +7,12 @@ MASK_SIDE_PX = 2000
 RELAXED_MULTIPLIER = 2
 RELAXED_BONUS = 16
 RELAXED_CAP = 160
-PALETTE_COLORS = 16
 CORE_ERODE_PX = 5
-MIN_ALPHA = 0.03
-MAX_ALPHA = 0.98
-RESIDUAL_MARGIN = 12
+SOLID_MARGIN = 16
+LABEL_RADIUS = 4
+UNBLEND_MAX_COVERAGE = 0.98
+RESIDUAL_MARGIN = 32
+TEXTURED_COLOR_LIMIT = 50000
 
 
 def _background_color(rgb_small: Image.Image) -> np.ndarray:
@@ -24,7 +25,7 @@ def _background_color(rgb_small: Image.Image) -> np.ndarray:
 
 
 def _border_connected(rgb_small: Image.Image, distance: np.ndarray, limit: float) -> np.ndarray:
-    """Mark relaxed-background pixels that are connected to the image border."""
+    """Mark near-background pixels that are connected to the image border."""
     height, width = distance.shape
     candidates = distance <= limit
     labels = Image.fromarray(np.where(candidates, 0, 255).astype(np.uint8))
@@ -45,110 +46,73 @@ def _border_connected(rgb_small: Image.Image, distance: np.ndarray, limit: float
     return np.asarray(marked) == 128
 
 
-def _foreground_palette(
-    pixels: np.ndarray, background_mask: np.ndarray, distance: np.ndarray, tolerance: int
-) -> np.ndarray:
-    """Collect exact subject colors from eroded interior regions."""
-    subject = (~background_mask) & (distance > tolerance + 16)
-    eroded = Image.fromarray((subject * 255).astype(np.uint8)).filter(
-        ImageFilter.MinFilter(CORE_ERODE_PX)
-    )
-    core = np.asarray(eroded) > 127
-    if not core.any():
-        core = (~background_mask) & (distance > tolerance)
-    if not core.any():
-        return pixels[np.unravel_index(np.argmax(distance), distance.shape)].reshape(1, 3)
-
-    samples = pixels[core].astype(np.uint8)
-    strip = Image.fromarray(samples.reshape(1, -1, 3).copy())
-    quantized = strip.quantize(
-        colors=PALETTE_COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE
-    ).convert("RGB")
-    centers = np.unique(np.asarray(quantized).reshape(-1, 3), axis=0)
-    exact = []
-    for center in centers:
-        nearest = int(np.argmin(np.linalg.norm(samples - center, axis=1)))
-        exact.append(samples[nearest])
-    return np.unique(np.asarray(exact), axis=0).astype(np.float64)
+def _nearest_core_labels(core: np.ndarray, radius: int) -> np.ndarray:
+    """Label each pixel with the index of the closest core pixel within ``radius``."""
+    height, width = core.shape
+    indices = np.arange(height * width, dtype=np.int32).reshape(height, width)
+    labels = np.where(core, indices, -1)
+    neighbors = ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1))
+    for _ in range(radius):
+        padded = np.pad(labels, 1, constant_values=-1)
+        updated = labels.copy()
+        for dy, dx in neighbors:
+            shifted = padded[1 + dy : 1 + dy + height, 1 + dx : 1 + dx + width]
+            take = (shifted >= 0) & (updated < 0)
+            updated[take] = shifted[take]
+        labels = updated
+    return labels
 
 
-def _coverage_and_foreground(
+def _clean_edges(
+    rgb: np.ndarray,
     pixels: np.ndarray,
     background: np.ndarray,
-    palette: np.ndarray,
-    background_mask: np.ndarray,
-    tolerance: int,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Recover edge coverage and the original foreground color behind it.
-
-    Solid pixels are returned unchanged. Semi-transparent pixels are projected
-    onto the closest line between the background and a subject color; their RGB
-    is replaced by that subject color so the sampled background is not baked
-    into the anti-aliased edge.
-    """
-    values = pixels - background
-    alpha = np.zeros(pixels.shape[:2], dtype=np.float64)
-    best = np.full(pixels.shape[:2], np.inf)
-    foreground = np.zeros_like(pixels)
-
-    for subject_color in palette:
-        direction = subject_color - background
-        denominator = float(np.dot(direction, direction))
-        if denominator == 0:
-            continue
-        coverage = np.clip((values @ direction) / denominator, 0.0, 1.0)
-        residual = np.linalg.norm(values - coverage[:, :, None] * direction, axis=2)
-        improved = residual < best
-        alpha[improved] = coverage[improved]
-        best[improved] = residual[improved]
-        foreground[improved] = subject_color
-
-    distance = np.linalg.norm(values, axis=2)
-    mixed_color = (best > tolerance + RESIDUAL_MARGIN) & (
-        distance > tolerance + RESIDUAL_MARGIN
-    )
-    alpha[mixed_color] = 1.0
-    foreground[mixed_color] = pixels[mixed_color]
-    alpha[background_mask] = 0.0
-
-    alpha[alpha < MIN_ALPHA] = 0.0
-    solid = alpha >= MAX_ALPHA
-    alpha[solid] = 1.0
-    foreground[solid] = pixels[solid]
-    return alpha, foreground
-
-
-def _resize_cutout(
     foreground: np.ndarray,
-    alpha: np.ndarray,
-    size: tuple[int, int],
-    source_rgb: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Resize premultiplied color so transparent black cannot bleed into edges."""
-    premultiplied = np.rint(foreground * alpha[:, :, None]).astype(np.uint8)
-    premultiplied_image = Image.fromarray(premultiplied).resize(size, Image.Resampling.BILINEAR)
-    alpha_image = Image.fromarray(np.rint(alpha * 255).astype(np.uint8)).resize(
-        size, Image.Resampling.BILINEAR
+    core: np.ndarray,
+    tolerance: int,
+) -> np.ndarray:
+    """Replace background-contaminated edge pixels with their solid artwork color.
+
+    Anti-aliased pixels are blends of the artwork and the sampled background.
+    Using the nearest solid color from the artwork, they are projected back onto
+    that color and stored fully opaque. Interior pixels, including genuine
+    gradients, are never touched.
+    """
+    labels = _nearest_core_labels(core, LABEL_RADIUS)
+    edge = foreground & ~core & (labels >= 0)
+    if not edge.any():
+        return rgb
+
+    solid = pixels.reshape(-1, 3)[labels[edge]]
+    direction = solid - background
+    denominator = np.sum(direction * direction, axis=1)
+    valid = denominator > 0
+    coverage = np.zeros(len(solid), dtype=np.float64)
+    coverage[valid] = np.clip(
+        np.sum((pixels[edge] - background) * direction[valid], axis=1) / denominator[valid],
+        0.0,
+        1.0,
+    )
+    residual = np.linalg.norm(
+        pixels[edge] - background - coverage[:, None] * direction, axis=1
+    )
+    unblend = valid & (coverage < UNBLEND_MAX_COVERAGE) & (
+        residual <= tolerance + RESIDUAL_MARGIN
     )
 
-    resized_alpha = np.asarray(alpha_image).astype(np.float64) / 255
-    resized_premultiplied = np.asarray(premultiplied_image).astype(np.float64) / 255
-    resized_rgb = np.zeros_like(resized_premultiplied)
-    visible = resized_alpha > 0
-    resized_rgb[visible] = resized_premultiplied[visible] / resized_alpha[visible, None]
-    resized_rgb = np.clip(np.rint(resized_rgb * 255), 0, 255)
-
-    opaque = resized_alpha >= 0.999
-    resized_rgb[opaque] = source_rgb[opaque]
-    return resized_rgb, resized_alpha
+    cleaned = rgb.copy()
+    coordinates = np.argwhere(edge)[unblend]
+    cleaned[coordinates[:, 0], coordinates[:, 1]] = solid[unblend].astype(np.uint8)
+    return cleaned
 
 
 def remove_flat_background(image: Image.Image, tolerance: int) -> Image.Image:
-    """Return an RGBA copy with only the background removed.
+    """Return an RGBA copy with the background removed and the artwork untouched.
 
-    Solid artwork pixels keep their exact source RGB. Anti-aliased edge pixels
-    are reconstructed against the sampled background so no dark or gray line
-    remains when the PNG is placed on a different color.
+    Only pixels that match the sampled background (within ``tolerance``) are made
+    transparent. A narrow band of anti-aliased edge pixels is snapped back to the
+    nearest solid artwork color so no gray line survives. Every other pixel keeps
+    its exact RGB value; no gradient is made semi-transparent.
     """
     if not 0 <= tolerance <= 128:
         raise ValueError("tolerance must be between 0 and 128")
@@ -162,24 +126,64 @@ def remove_flat_background(image: Image.Image, tolerance: int) -> Image.Image:
     pixels = np.asarray(rgb_small, dtype=np.float64)
     distance = np.linalg.norm(pixels - background, axis=2)
 
-    background_mask = distance <= tolerance
+    near_background = distance <= tolerance
     relaxed_limit = min(tolerance * RELAXED_MULTIPLIER + RELAXED_BONUS, RELAXED_CAP)
-    background_mask |= _border_connected(rgb_small, distance, relaxed_limit)
+    border_connected = _border_connected(rgb_small, distance, relaxed_limit)
 
-    palette = _foreground_palette(pixels, background_mask, distance, tolerance)
-    alpha, foreground = _coverage_and_foreground(
-        pixels, background, palette, background_mask, tolerance
+    # Flat art: enclosed background pockets are holes in the artwork.
+    # Scans and textured drawings: enclosed white is part of the design.
+    if rgb_small.getcolors(maxcolors=TEXTURED_COLOR_LIMIT) is None:
+        background_mask = border_connected
+    else:
+        background_mask = near_background
+    foreground = ~background_mask
+
+    seed = foreground & (distance > tolerance + SOLID_MARGIN)
+    eroded = np.asarray(
+        Image.fromarray((seed * 255).astype(np.uint8)).filter(
+            ImageFilter.MinFilter(CORE_ERODE_PX)
+        )
+    ) > 127
+    core = eroded if eroded.any() else seed
+    if not core.any():
+        core = foreground
+
+    cleaned = _clean_edges(
+        np.asarray(rgb_small), pixels, background, foreground, core, tolerance
     )
+    alpha_small = foreground.astype(np.float64)
+
+    if small_size == source.size:
+        rgb_full = cleaned
+        alpha_full = np.rint(alpha_small * 255).astype(np.uint8)
+    else:
+        premultiplied = np.rint(cleaned.astype(np.float64) * alpha_small[:, :, None]).astype(
+            np.uint8
+        )
+        premultiplied_image = Image.fromarray(premultiplied).resize(
+            source.size, Image.Resampling.BILINEAR
+        )
+        alpha_image = Image.fromarray(np.rint(alpha_small * 255).astype(np.uint8)).resize(
+            source.size, Image.Resampling.BILINEAR
+        )
+        alpha_full = np.asarray(alpha_image)
+        premultiplied_full = np.asarray(premultiplied_image)
+        rgb_full = np.zeros_like(premultiplied_full)
+        visible = alpha_full > 0
+        rgb_full[visible] = np.clip(
+            np.rint(
+                premultiplied_full[visible].astype(np.float32)
+                * 255.0
+                / alpha_full[visible, None]
+            ),
+            0,
+            255,
+        ).astype(np.uint8)
 
     source_array = np.asarray(source)
-    if small_size != source.size:
-        foreground, alpha = _resize_cutout(foreground, alpha, source.size, source_array[:, :, :3])
+    output_alpha = np.minimum(alpha_full, source_array[:, :, 3])
 
-    alpha = np.minimum(alpha, source_array[:, :, 3].astype(np.float64) / 255)
-    result = source_array.copy()
-    visible = alpha > 0
-    result[:, :, :3] = np.where(
-        visible[:, :, None], np.rint(foreground), source_array[:, :, :3]
-    ).astype(np.uint8)
-    result[:, :, 3] = np.rint(alpha * 255).astype(np.uint8)
+    result = np.zeros_like(source_array)
+    result[:, :, :3] = rgb_full
+    result[:, :, 3] = output_alpha
     return Image.fromarray(result)

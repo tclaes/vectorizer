@@ -5,7 +5,7 @@ from io import BytesIO
 
 import numpy as np
 import vtracer
-from PIL import Image
+from PIL import Image, ImageFilter
 
 DEFAULT_DPI = 300
 DEFAULT_COLORS = 256
@@ -13,6 +13,8 @@ DEFAULT_MAX_PATHS = 10000
 MAX_COLORS = 256
 MAX_PATHS = 10000
 TRACE_SIDE_PX = 2000
+TRACE_SIDE_TEXTURED_PX = 1200
+TEXTURED_COLOR_LIMIT = 50000
 COLOR_PRECISION = 8
 LAYER_DIFFERENCE = 1
 FILTER_SPECKLE = 0
@@ -38,15 +40,25 @@ def encode_cmyk_pdf(image: Image.Image, dpi: int = DEFAULT_DPI) -> bytes:
     return buffer.getvalue()
 
 
+def _is_textured(image: Image.Image) -> bool:
+    """Detect noisy artwork such as scans, where high-resolution tracing explodes."""
+    return image.convert("RGB").getcolors(maxcolors=TEXTURED_COLOR_LIMIT) is None
+
+
 def _prepare_trace_image(image: Image.Image) -> Image.Image:
-    """Remove background color from fully transparent pixels before quantization."""
+    """Prepare the cutout for tracing with a clean, slightly inset silhouette."""
     pixels = np.asarray(image).copy()
     alpha = pixels[:, :, 3]
     opaque = alpha > 127
     if opaque.any():
         replacement = np.median(pixels[opaque][:, :3], axis=0).astype(np.uint8)
         pixels[alpha < 8, :3] = replacement
-    return Image.fromarray(pixels)
+    result = Image.fromarray(pixels)
+    # Polygon tracing rounds corners outwards; inset by one pixel so the
+    # resulting paths stay inside the cutout silhouette instead of making a halo.
+    inset = result.getchannel("A").filter(ImageFilter.MinFilter(3))
+    result.putalpha(inset)
+    return result
 
 
 def _quantize(image: Image.Image, max_colors: int) -> tuple[Image.Image, np.ndarray]:
@@ -116,7 +128,8 @@ def trace_to_svg(
 
     background = _background_of(image)
     trace_image = _prepare_trace_image(image)
-    trace_image.thumbnail((TRACE_SIDE_PX, TRACE_SIDE_PX), Image.Resampling.LANCZOS)
+    side = TRACE_SIDE_TEXTURED_PX if _is_textured(image) else TRACE_SIDE_PX
+    trace_image.thumbnail((side, side), Image.Resampling.LANCZOS)
     trace_image, palette = _quantize(trace_image, max_colors)
 
     buffer = BytesIO()

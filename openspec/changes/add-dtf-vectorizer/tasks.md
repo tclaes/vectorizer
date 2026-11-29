@@ -8,7 +8,7 @@
 
 ## 2. Image pipeline: validation and cutout
 
-- [x] 2.1 Implement image decoding and input validation from the `image-pipeline` spec; verify unit tests cover PNG, JPEG, unsupported format, 20 MB limit, and 4000 px limit
+- [x] 2.1 Implement image decoding and input validation from the `image-pipeline` spec; verify unit tests cover PNG, JPEG, unsupported format, 20 MB limit, and 8000 px limit
 - [x] 2.2 Implement global color-distance cutout with a configurable tolerance; verify fixture tests assert a transparent background, an opaque subject, and preservation of existing alpha
 - [x] 2.3 Document the cutout behavior and tolerance limits in `README.md`; verify a manual run matches the documented behavior
 
@@ -80,6 +80,17 @@
 
 - [x] 15.1 Remove the neutral-gray deletion and tiny-dark-speck heuristics so non-background pixels are not discarded
 - [x] 15.2 Reconstruct semi-transparent edge RGB from exact sampled subject colors while keeping fully opaque pixels byte-identical; verify gray anti-aliased lettering becomes semi-transparent white with no dark line or transparent gap
+
+## 16. Opaque cutout edges and optional CMYK PDF
+
+- [x] 16.1 Replace semi-transparent edge reconstruction with opaque snapping to the nearest solid artwork color; verify no visible pixel is semi-transparent and gray lettering becomes solid white
+- [x] 16.2 Trace the SVG without path simplification so its silhouette matches the cutout; verify no traced pixels fall outside the cutout
+- [x] 16.3 Replace the color-mode select with a CMYK checkbox while always producing the RGB PNG and SVG; verify the API omits the PDF when the checkbox is off
+
+## 17. Scans and textured drawings
+
+- [x] 17.1 Keep enclosed background-colored regions opaque for textured artwork so white inside a drawing stays part of the design; verify a noisy fixture keeps its enclosed white
+- [x] 17.2 Cap SVG tracing resolution for textured artwork so noisy scans finish instead of exhausting memory; verify a many-color fixture traces within the path cap
 
 ## Workflow follow-up
 
