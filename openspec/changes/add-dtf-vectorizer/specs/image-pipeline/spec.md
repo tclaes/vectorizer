@@ -32,7 +32,7 @@ The system SHALL accept PNG and JPEG uploads up to 20 MB with at most 4000 pixel
 
 ### Requirement: Flat-art background cutout
 
-The system SHALL convert all pixels matching the near-uniform background color into transparency, including pockets enclosed by the artwork, while preserving the subject, using a configurable tolerance. The system SHALL also remove near-background pixels connected to the image border and tiny neutral dark specks that remain as background residue, without removing larger deliberate dark artwork.
+The system SHALL convert all pixels matching the near-uniform background color into transparency, including pockets enclosed by the artwork, while preserving the subject, using a configurable tolerance. The system SHALL also remove near-background pixels connected to the image border. Pixels that differ from the background SHALL remain part of the subject.
 
 #### Scenario: White background removed
 
@@ -54,11 +54,6 @@ The system SHALL convert all pixels matching the near-uniform background color i
 - **WHEN** pixels close to the sampled background color remain connected to the image border
 - **THEN** those pixels become transparent
 
-#### Scenario: Tiny dark residue removed
-
-- **WHEN** a small neutral dark speck is left behind inside the artwork
-- **THEN** that speck becomes transparent while a larger deliberate dark shape stays opaque
-
 #### Scenario: Existing transparency preserved
 
 - **WHEN** an input already contains transparent regions
@@ -66,17 +61,17 @@ The system SHALL convert all pixels matching the near-uniform background color i
 
 ### Requirement: Clean cutout edges
 
-The system SHALL recover edge coverage by comparing each pixel against a palette of sampled subject colors and the background, so anti-aliased pixels receive partial alpha instead of opaque gray lines. The system SHALL NOT modify the RGB channels of visible pixels.
+The system SHALL recover edge coverage by comparing each pixel against a palette of sampled subject colors and the background, so anti-aliased pixels receive partial alpha instead of opaque gray lines. For semi-transparent pixels, the system SHALL remove the sampled background contribution from the RGB channels by using the nearest original subject color. Solid subject pixels SHALL keep their exact source RGB values.
 
 #### Scenario: Anti-aliased edge has no halo
 
 - **WHEN** the source has anti-aliased pixels blending the subject into the background
-- **THEN** those pixels have partial alpha and no fully opaque pixel retains a near-background color from the blend
+- **THEN** those pixels have partial alpha and use the nearest original subject color instead of the background-blended RGB
 
 #### Scenario: White letters on dark artwork have no gray outline
 
 - **WHEN** white lettering on a dark background is anti-aliased into gray edge pixels
-- **THEN** those pixels keep their original RGB but receive partial alpha, and semi-transparent neutral gray pixels are dropped so no thin gray line remains
+- **THEN** those pixels become semi-transparent white rather than opaque gray or transparent gaps
 
 #### Scenario: Subject interior stays opaque
 
@@ -126,9 +121,9 @@ The system SHALL export an RGBA PNG with a transparent background and embedded 3
 - **WHEN** cutout artwork is exported
 - **THEN** fully transparent background pixels remain fully transparent in the PNG
 
-#### Scenario: Original colors preserved
+#### Scenario: Original solid colors preserved
 
-- **WHEN** a pixel remains visible after background removal
+- **WHEN** a fully opaque pixel remains visible after background removal
 - **THEN** its PNG RGB values equal the source RGB values exactly
 
 ### Requirement: CMYK print PDF

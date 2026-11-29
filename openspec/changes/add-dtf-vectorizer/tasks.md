@@ -67,7 +67,7 @@
 
 ## 13. Preserve source colors and maximize SVG fidelity
 
-- [x] 13.1 Copy source RGB unchanged into the cutout and limit background removal to alpha; verify a fixture with anti-aliased artwork has byte-identical RGB values
+- [x] 13.1 Keep solid source RGB unchanged in the cutout and remove only the background; verify a fixture with anti-aliased artwork has byte-identical opaque RGB values
 - [x] 13.2 Trace the SVG with full color depth by default (256 colors, 10000 paths, polygon mode); verify a many-color fixture keeps more than 16 distinct fills
 
 ## 14. Source-size default, CMYK PDF, and clean letter edges
@@ -75,6 +75,11 @@
 - [x] 14.1 Use the source pixel dimensions by default while keeping explicit centimeter print sizes available; verify an explicit size still produces 3543×3543 px for 30×30 cm
 - [x] 14.2 Generate a DeviceCMYK PDF by default and skip it in RGB mode; verify the API serves it with the PDF content type
 - [x] 14.3 Drop semi-transparent neutral gray pixels left by anti-aliased lettering; verify a white-on-black fixture has no visible gray outline
+
+## 15. Background-only edge reconstruction
+
+- [x] 15.1 Remove the neutral-gray deletion and tiny-dark-speck heuristics so non-background pixels are not discarded
+- [x] 15.2 Reconstruct semi-transparent edge RGB from exact sampled subject colors while keeping fully opaque pixels byte-identical; verify gray anti-aliased lettering becomes semi-transparent white with no dark line or transparent gap
 
 ## Workflow follow-up
 

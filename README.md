@@ -37,20 +37,18 @@ Open <http://localhost:8000>.
 5. Choose **Print color mode**: CMYK adds a CMYK PDF; RGB skips that PDF.
 6. Click **Vectorize**, check both previews, then download the SVG, PNG and/or CMYK PDF.
 
-The cutout only changes the alpha channel: every visible pixel keeps the exact
-RGB values from the source image. It removes every pixel that matches the
-sampled background color within the tolerance, including white pockets enclosed
-inside the artwork. Coverage of anti-aliased edges is estimated against the
-sampled subject colors, so those pixels become semi-transparent instead of
-opaque gray lines; their original colors are never rewritten. Semi-transparent
-neutral gray pixels (the thin lines around anti-aliased lettering) are dropped
-as well. Near-background pixels connected to the border and tiny neutral dark
-specks are also removed,
-so black background residue does not survive the cutout; larger deliberate dark
-shapes are preserved. It is intended for flat art, logos and line art on a plain
-background; light subject colors close to the background can also be removed, so
-lower the tolerance if that happens. White pixels are removed only when they
-match the sampled background; white artwork on a dark background is preserved.
+The cutout is background removal only: solid artwork pixels keep the exact RGB
+values from the source image. It removes every pixel that matches the sampled
+background color within the tolerance, including white pockets enclosed inside
+the artwork. Near-background pixels connected to the border are removed too.
+Anti-aliased edge pixels keep partial coverage, but the sampled background is
+subtracted from them: their RGB is set to the nearest original subject color so
+no dark or gray line survives when the PNG is placed on another color. No color
+grading or recoloring of solid artwork is performed. It is intended for flat art,
+logos and line art on a plain background; light subject colors close to the
+background can also be removed, so lower the tolerance if that happens. White
+pixels are removed only when they match the sampled background; white artwork on
+a dark background is preserved.
 The DTF RIP generates the white underbase, so no white underbase is added here.
 It is not a photo background remover; that is planned for Phase 2.
 

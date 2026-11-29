@@ -50,7 +50,7 @@ def test_antialiased_edge_is_feathered_instead_of_leaving_a_halo():
     assert alpha[100, 100] == 255
 
 
-def test_gray_anti_alias_lines_around_white_letters_are_removed():
+def test_gray_anti_alias_edges_are_reconstructed_without_a_line():
     image = Image.new("RGB", (200, 200), (0, 0, 0))
     draw = ImageDraw.Draw(image)
     draw.rectangle((40, 40, 160, 160), fill=(255, 255, 255))
@@ -59,15 +59,15 @@ def test_gray_anti_alias_lines_around_white_letters_are_removed():
     result = remove_flat_background(image, tolerance=32)
     rgb = np.asarray(result)[:, :, :3].astype(np.float64)
     alpha = np.asarray(result)[:, :, 3]
-    spread = rgb.max(axis=2) - rgb.min(axis=2)
-    luminance = rgb.mean(axis=2)
-    gray_line = (alpha > 0) & (spread <= 24) & (luminance >= 40) & (luminance <= 240)
+    edge = (alpha > 0) & (alpha < 255)
 
-    assert not gray_line.any()
+    assert edge.any()
+    assert np.all(rgb[edge] >= 250)
+    assert not ((alpha > 0) & (rgb.mean(axis=2) < 200)).any()
     assert alpha[100, 100] == 255
 
 
-def test_cutout_never_changes_the_source_colors():
+def test_solid_artwork_colors_are_never_changed():
     supersampled = Image.new("RGB", (400, 400), (0, 0, 0))
     ImageDraw.Draw(supersampled).ellipse((40, 40, 360, 360), fill=(36, 156, 215))
     source = supersampled.resize((200, 200), Image.Resampling.LANCZOS)
@@ -76,10 +76,13 @@ def test_cutout_never_changes_the_source_colors():
 
     source_rgb = np.asarray(source)
     result_rgb = np.asarray(result)[:, :, :3]
-    assert np.array_equal(result_rgb, source_rgb)
+    solid = np.asarray(result)[:, :, 3] == 255
+    assert solid.any()
+    assert np.array_equal(result_rgb[solid], source_rgb[solid])
+    assert not np.array_equal(result_rgb, source_rgb)
 
 
-def test_tiny_neutral_dark_speckles_are_removed_but_dark_artwork_is_kept():
+def test_only_the_background_color_is_removed_from_small_details():
     image = Image.new("RGB", (200, 200), (255, 255, 255))
     draw = ImageDraw.Draw(image)
     draw.rectangle((20, 20, 180, 180), fill=(220, 30, 30))
@@ -90,8 +93,8 @@ def test_tiny_neutral_dark_speckles_are_removed_but_dark_artwork_is_kept():
     result = remove_flat_background(image, tolerance=32)
     alpha = np.asarray(result)[:, :, 3]
 
-    assert alpha[42, 42] == 0
-    assert alpha[62, 62] == 0
+    assert alpha[42, 42] == 255
+    assert alpha[62, 62] == 255
     assert alpha[120, 102] == 255
 
 
